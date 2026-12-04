@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trent Doctor</title>
+    <link rel="apple-touch-icon" href="logo4.png">
+    <meta name="theme-color" content="#272727">
+    <style>
+        :root { --card:#fff; --text:#272727; --light:#AFA998; --border:#EBE8DC; --yellow:#F8E27D; }
+        * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+        body { font-family: Georgia, serif; background:#FCFAED; color:var(--text); margin:0; padding:0; padding-bottom:120px; }
+
+        /* ВХОД */
+        #login-screen { position:fixed; inset:0; background:#272727; display:flex; justify-content:center; align-items:center; z-index:100; padding:20px; }
+        #login-screen.hidden { display:none; }
+        .login-box { background:#FCFAED; border-radius:12px; padding:25px; max-width:340px; width:100%; text-align:center; }
+        .login-box h1 { font-family:'Arial Narrow', sans-serif; font-size:22px; text-transform:uppercase; letter-spacing:2px; margin:0 0 5px; }
+        .login-box p { font-style:italic; color:var(--light); margin:0 0 15px; font-size:15px; }
+        .login-box input { width:100%; padding:12px; text-align:center; font-size:20px; letter-spacing:4px; border:1px solid var(--border); border-radius:6px; margin-bottom:10px; }
+
+        /* ШАПКА */
+        header { background:#272727; color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
+        header .doc-name { font-family:'Arial Narrow', sans-serif; font-weight:bold; text-transform:uppercase; letter-spacing:2px; font-size:16px; }
+        header .doc-role { font-style:italic; font-size:13px; opacity:.7; }
+        header button { background:none; border:1px solid #555; color:#fff; padding:6px 12px; border-radius:4px; font-size:12px; text-transform:uppercase; font-family:'Arial Narrow',sans-serif; cursor:pointer; }
+
+        /* ВКЛАДКИ */
+        .tabs { display:flex; background:#fff; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:50; }
+        .tab { flex:1; padding:12px 4px; text-align:center; font-family:'Arial Narrow',sans-serif; font-size:12px; font-weight:bold; text-transform:uppercase; color:var(--light); cursor:pointer; border-bottom:3px solid transparent; }
+        .tab.active { color:var(--text); border-bottom-color:var(--yellow); }
+        .tabpanel { display:none; padding:15px; max-width:600px; margin:0 auto; }
+        .tabpanel.active { display:block; }
+
+        .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:14px; }
+        label { font-family:'Arial Narrow',sans-serif; font-weight:bold; font-size:12px; text-transform:uppercase; display:block; margin:10px 0 4px; }
+        input, textarea, select { width:100%; padding:10px; border:1px solid var(--border); border-radius:4px; font-size:16px; font-family:inherit; background:#F9F9F9; }
+        .btn { background:var(--text); color:#fff; border:none; padding:14px; border-radius:8px; font-weight:bold; text-transform:uppercase; cursor:pointer; width:100%; margin-top:10px; font-family:'Arial Narrow',sans-serif; letter-spacing:1px; font-size:15px; }
+        .btn:active { transform:scale(.98); }
+        .btn-yellow { background:var(--yellow); color:var(--text); border:1px solid var(--text); }
+        .btn-mini { padding:6px 10px; font-size:12px; width:auto; margin-top:0; }
+        .btn-del { background:#FFEBEE; color:#C62828; width:auto; padding:4px 10px; margin:0; }
+        .btn-done { background:#E8F5E9; color:#2E7D32; }
+        .ok-msg { background:#E8F5E9; color:#2E7D32; padding:10px; border-radius:6px; text-align:center; margin-top:10px; font-style:italic; }
+
+        /* СЛАЙДЫ ВИЗУАЛЬНОГО ПЛАНА */
+        .slide-title-label { text-align:center; font-family:'Arial Narrow',sans-serif; font-weight:bold; letter-spacing:3px; text-transform:uppercase; color:#999; margin:10px 0 6px; }
+        .photo-wrap { position:relative; max-width:420px; margin:0 auto; border-radius:8px; overflow:hidden; cursor:crosshair; }
+        .photo-wrap img { width:100%; display:block; }
+        .marker { position:absolute; width:28px; height:28px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; transform:translate(-50%,-50%); box-shadow:0 2px 6px rgba(0,0,0,.4); pointer-events:none; }
+        .pick-hint { text-align:center; font-size:13px; color:var(--light); font-style:italic; margin-top:6px; }
+        .pick-hint.active { color:#C62828; font-weight:bold; }
+        .finding { display:flex; gap:8px; align-items:flex-start; margin-top:8px; }
+        .finding .dot { width:22px; height:22px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; flex-shrink:0; margin-top:8px; }
+        .finding .col { flex:1; display:flex; flex-direction:column; gap:4px; }
+        .preview-item { display:flex; gap:10px; align-items:flex-start; margin-bottom:6px; }
+        .preview-item .dot { width:24px; height:24px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; flex-shrink:0; }
+
+        /* ЗУБНЫЕ ФАЙЛЫ */
+        .tooth-block { background:#F9F9F9; border:1px solid var(--border); padding:10px; border-radius:6px; margin-top:8px; }
+        .tooth-block b { font-family:'Arial Narrow',sans-serif; text-transform:uppercase; font-size:13px; }
+
+        /* СПИСКИ */
+        .list-item { background:#F9F9F9; border:1px solid var(--border); padding:10px; border-radius:6px; margin-bottom:6px; font-size:14px; }
+        .list-item b { color:#B8860B; }
+    </style>
+</head>
+<body>
+
+    <!-- ВХОД -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h1>Trent Doctor</h1>
+            <p>Введите ваш персональный код</p>
+            <input type="text" id="login-code" placeholder="S-XXXX" onkeydown="if(event.key==='Enter') doLogin()">
+            <button class="btn" onclick="doLogin()">Войти</button>
+        </div>
+    </div>
+
+    <header>
+        <div>
+            <div class="doc-name" id="hdr-name">Trent Doctor</div>
+            <div class="doc-role" id="hdr-role"></div>
+        </div>
+        <button onclick="logout()">Выйти</button>
+    </header>
+
+    <div class="tabs" id="tabs-bar" style="display:none;">
+        <div class="tab active" onclick="showTab('plan-visual', this)">Визуальный план</div>
+        <div class="tab" onclick="showTab('plan-text', this)">Текстовый план</div>
+        <div class="tab" onclick="showTab('care', this)">Уход</div>
+        <div class="tab" onclick="showTab('access', this)">Доступ</div>
+        <div class="tab" onclick="showTab('chat', this)">Чат</div>
+    </div>
+
+    <!-- ВИЗУАЛЬНЫЙ ПЛАН -->
+    <div id="tab-plan-visual" class="tabpanel active">
+        <div class="card">
+            <label>Телефон пациента (10 цифр)</label>
+            <input type="tel" id="v-phone" placeholder="9991234567">
+            <label>Имя пациента</label>
+            <input type="text" id="v-name" placeholder="Георгий">
+            <label>Заголовок плана</label>
+            <input type="text" id="v-title" placeholder="Комплексный план лечения">
+        </div>
+        <div id="v-slides"></div>
+        <button class="btn btn-yellow" onclick="addSlide()">+ Слайд</button>
+        <button class="btn" onclick="publishVisual()">Отправить</button>
+        <div id="v-status"></div>
+    </div>
+
+    <!-- ТЕКСТОВЫЙ ПЛАН -->
+    <div id="tab-plan-text" class="tabpanel">
+        <div class="card">
+            <label>Имя пациента</label>
+            <input type="text" id="t-name" placeholder="Георгий">
+            <label>Телефон пациента</label>
+            <input type="tel" id="t-phone" placeholder="9991234567">
+            <label>Дата визита</label>
+            <input type="date" id="t-date">
+            <label>Название визита</label>
+            <input type="text" id="t-title" placeholder="Первичная консультация с КТ">
+            <label>Какие зубы лечим (через запятую)</label>
+            <input type="text" id="t-teeth" placeholder="16, 26, 36" oninput="renderToothBlocks()">
+            <div id="t-tooth-blocks"></div>
+            <label>Процедуры (Название — Цена)</label>
+            <textarea id="t-items" style="height:80px;" placeholder="Пломба 16 — 5000&#10;Коронка 26 — 15000"></textarea>
+            <label>Описание</label>
+            <textarea id="t-desc" style="height:60px;"></textarea>
+            <label>Итоговая стоимость</label>
+            <input type="text" id="t-total" placeholder="20000">
+            <button class="btn" onclick="sendTextPlan()">Отправить</button>
+            <div id="t-status"></div>
+        </div>
+    </div>
+
+    <!-- УХОД -->
+    <div id="tab-care" class="tabpanel">
+        <div class="card">
+            <label>Телефон пациента</label>
+            <input type="tel" id="c-phone" placeholder="9991234567">
+            <label>Имя пациента</label>
+            <input type="text" id="c-name" placeholder="Георгий">
+            <label>Заголовок рекомендации</label>
+            <input type="text" id="c-title" placeholder="Уход после установки коронки">
+            <label>Текст рекомендации</label>
+            <textarea id="c-text" style="height:70px;"></textarea>
+            <button class="btn" onclick="sendCare()">Отправить</button>
+            <div id="c-status"></div>
+        </div>
+    </div>
+
+    <!-- ДОСТУП -->
+    <div id="tab-access" class="tabpanel">
+        <div class="card">
+            <label>Телефон пациента</label>
+            <input type="tel" id="a-phone" placeholder="9991234567">
+            <label>Имя пациента</label>
+            <input type="text" id="a-name" placeholder="Георгий">
+            <button class="btn" onclick="grantAccess()">Выдать код</button>
+            <div id="a-result"></div>
+        </div>
+    </div>
+
+    <!-- ЧАТ -->
+    <div id="tab-chat" class="tabpanel">
+        <div class="card">
+            <b style="font-family:'Arial Narrow',sans-serif; text-transform:uppercase;">Ответить пациенту</b>
+            <label>Код сессии пациента (например АБВ123)</label>
+            <input type="text" id="ch-code" placeholder="АБВ123">
+            <label>Ответ</label>
+            <textarea id="ch-text" style="height:70px;"></textarea>
+            <button class="btn" onclick="sendChatReply()">Отправить</button>
+            <div id="ch-status"></div>
+        </div>
+        <div class="card">
+            <b style="font-family:'Arial Narrow',sans-serif; text-transform:uppercase;">Памятка</b>
+            <p style="font-size:14px; font-style:italic; color:var(--light);">
+                Код сессии виден в Telegram-группе в подписи каждого сообщения пациента: «💬 АБВ123 — Имя». Скопируйте его и отправьте ответ здесь.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // ======== НАСТРОЙКИ ========
+        let token = localStorage.getItem('trendoc_token') || '';
+        let chatId = localStorage.getItem('trendoc_chat') || '';
+
+        // ======== ВХОД ========
+        function doLogin() {
+            const code = document.getElementById('login-code').value.trim().toUpperCase();
+            if (!code) return;
+            if (token && chatId) {
+                localStorage.setItem('trendoc_session', code);
+                enterApp(code);
+            } else {
+                // первый запуск: код запоминаем, попросим настройки
+                localStorage.setItem('trendoc_session', code);
+                enterApp(code);
+                showTab('settings-open');
+                alert('Первый запуск: в настройках впишите токен бота и Chat ID — после этого отправка заработает.');
+            }
+        }
+
+        function enterApp(code) {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('tabs-bar').style.display = 'flex';
+            document.getElementById('hdr-name').innerText = 'Trent Doctor';
+            document.getElementById('hdr-role').innerText = 'Код ' + code;
+        }
+
+        function logout() {
+            localStorage.removeItem('trendoc_session');
+            location.reload();
+        }
+
+        // восстановление сессии
+        (function () {
+            const s = localStorage.getItem('trendoc_session');
+            if (s) enterApp(s);
+        })();
+
+        // ======== ВКЛАДКИ ========
+        function showTab(id, el) {
+            document.querySelectorAll('.tabpanel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            if (el) el.classList.add('active');
+            if (id === 'settings-open') return;
+            document.getElementById('tab-' + id).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // ======== TELEGRAM ========
+        async function tg(method, params) {
+            const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(params)
+            });
+            return res.json();
+        }
+
+        function normPhone(p) { return (p || '').replace(/\D/g, '').slice(-10); }
+
+        function flash(id, text) {
+            const el = document.getElementById(id);
+            el.innerHTML = `<div class="ok-msg">${text}</div>`;
+            setTimeout(() => el.innerHTML = '', 4000);
+        }
+
+        function compressImage(file, maxWidth = 1200, quality = 0.72) {
+            return new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const scale = Math.min(1, maxWidth / img.width);
+                        const c = document.createElement('canvas');
+                        c.width = img.width * scale; c.height = img.height * scale;
+                        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                        resolve(c.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = () => resolve('');
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // ======== ВИЗУАЛЬНЫЙ ПЛАН ========
+        const COLORS = { o: '#FF9800', b: '#2196F3', g: '#4CAF50' };
+        let vSlides = [];
+        let pickTarget = null;
+
+        function addSlide() {
+            vSlides.push({ title: '', img: '', findings: [] });
+            renderVisual();
+        }
+        function addFinding(si) {
+            vSlides[si].findings.push({ text: '', color: 'o', x: null, y: null });
+            renderVisual();
+        }
+        function delFinding(si, fi) { vSlides[si].findings.splice(fi, 1); renderVisual(); }
+        function delSlide(si) { vSlides.splice(si, 1); renderVisual(); }
+
+        function onSlidePhoto(input, si) {
+            const file = input.files[0];
+            if (!file) return;
+            compressImage(file).then(data => { vSlides[si].img = data; renderVisual(); });
+        }
+
+        function onPhotoClick(event, si) {
+            if (!pickTarget || pickTarget.slide !== si) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            vSlides[si].findings[pickTarget.fi].x = Math.round((event.clientX - rect.left) / rect.width * 100);
+            vSlides[si].findings[pickTarget.fi].y = Math.round((event.clientY - rect.top) / rect.height * 100);
+            pickTarget = null;
+            renderVisual();
+        }
+
+        function startPick(si, fi) {
+            pickTarget = (pickTarget && pickTarget.slide === si && pickTarget.fi === fi) ? null : { slide: si, fi: fi };
+            renderVisual();
+        }
+
+        function renderVisual() {
+            const box = document.getElementById('v-slides');
+            box.innerHTML = '';
+            vSlides.forEach((s, si) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                const markers = s.img ? s.findings.map((f, fi) =>
+                    (f.x !== null ? `<div class="marker" style="left:${f.x}%;top:${f.y}%;background:${COLORS[f.color]}">${fi + 1}</div>` : '')).join('') : '';
+                const findings = s.findings.map((f, fi) => `
+                    <div class="finding">
+                        <div class="dot" style="background:${COLORS[f.color]}">${fi + 1}</div>
+                        <div class="col">
+                            <input type="text" placeholder="Диагноз: Хронический периодонтит 15 з"
+                                value="${f.text.replace(/"/g, '&quot;')}"
+                                oninput="vSlides[${si}].findings[${fi}].text = this.value">
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <select onchange="vSlides[${si}].findings[${fi}].color = this.value" style="width:auto; font-size:13px;">
+                                    <option value="o" ${f.color === 'o' ? 'selected' : ''}>Оранжевый</option>
+                                    <option value="b" ${f.color === 'b' ? 'selected' : ''}>Синий</option>
+                                    <option value="g" ${f.color === 'g' ? 'selected' : ''}>Зелёный</option>
+                                </select>
+                                <button class="btn btn-mini ${f.x !== null ? 'btn-done' : 'btn-yellow'}"
+                                    onclick="startPick(${si}, ${fi})">${f.x !== null ? '📍 Стоит' : '📍 На фото'}</button>
+                                <button class="btn btn-del" onclick="delFinding(${si}, ${fi})">×</button>
+                            </div>
+                        </div>
+                    </div>`).join('');
+                card.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <b style="font-family:'Arial Narrow',sans-serif; text-transform:uppercase;">Слайд ${si + 1}</b>
+                        <button class="btn btn-del" onclick="delSlide(${si})">Удалить</button>
+                    </div>
+                    <input type="text" placeholder="Подпись: Прикус справа / КТ..." value="${s.title.replace(/"/g, '&quot;')}"
+                        oninput="vSlides[${si}].title = this.value" style="margin-top:8px;">
+                    <input type="file" accept="image/*" style="margin-top:8px;" onchange="onSlidePhoto(this, ${si})">
+                    ${s.img ? `
+                        <div class="slide-title-label">${s.title || ''}</div>
+                        <div class="photo-wrap" onclick="onPhotoClick(event, ${si})"><img src="${s.img}">${markers}</div>
+                        <div class="pick-hint ${pickTarget && pickTarget.slide === si ? 'active' : ''}">
+                            ${pickTarget && pickTarget.slide === si ? 'Кликните по фото — маркер №' + (pickTarget.fi + 1) : ''}
+                        </div>
+                        <div style="margin-top:10px;">${s.findings.map((f, fi) =>
+                            `<div class="preview-item"><div class="dot" style="background:${COLORS[f.color]}">${fi + 1}</div><span>${f.text || '—'}</span></div>`).join('')}</div>` : ''}
+                    <div style="margin-top:8px;">${findings}</div>
+                    <button class="btn btn-mini btn-yellow" onclick="addFinding(${si})">+ Диагноз</button>`;
+                box.appendChild(card);
+            });
+        }
+
+        async function publishVisual() {
+            const phone = normPhone(document.getElementById('v-phone').value);
+            const name = document.getElementById('v-name').value.trim() || 'Пациент';
+            const title = document.getElementById('v-title').value.trim() || 'План лечения';
+            if (!token || !chatId) { alert('Впишите токен и Chat ID в настройках'); return; }
+            if (!phone) { alert('Укажите телефон пациента'); return; }
+            if (vSlides.length === 0) { alert('Добавьте хотя бы один слайд'); return; }
+
+            document.getElementById('v-status').innerText = 'Отправляем...';
+
+            for (let si = 0; si < vSlides.length; si++) {
+                const s = vSlides[si];
+                if (!s.img) continue;
+                const blob = await (await fetch(s.img)).blob();
+                const fd = new FormData();
+                fd.append('chat_id', chatId);
+                fd.append('photo', blob, 'slide.jpg');
+                fd.append('caption', `#PLANPHOTO|${phone}|${si}`);
+                const r = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: fd });
+                const d = await r.json();
+                if (!d.ok) { alert('Фото не ушло: ' + d.description); document.getElementById('v-status').innerText = ''; return; }
+            }
+
+            const plan = {
+                title: title, name: name,
+                slides: vSlides.map(s => ({
+                    title: s.title || '', hasPhoto: !!s.img,
+                    findings: s.findings.map(f => ({ c: f.color, t: f.text, x: f.x, y: f.y }))
+                }))
+            };
+            const r2 = await tg('sendMessage', { chat_id: chatId, text: `#PLAN ${phone} | ${name} | ${JSON.stringify(plan)}` });
+            if (!r2.ok) { alert('План не отправился: ' + r2.description); document.getElementById('v-status').innerText = ''; return; }
+
+            flash('v-status', '✓ План отправлен — пациент увидит его в приложении');
+        }
+
+        // ======== ТЕКСТОВЫЙ ПЛАН ========
+        function renderToothBlocks() {
+            const teeth = document.getElementById('t-teeth').value.split(',').map(t => t.trim()).filter(Boolean);
+            const box = document.getElementById('t-tooth-blocks');
+            const saved = window.__toothFiles || {};
+            box.innerHTML = '';
+            teeth.forEach(t => {
+                const div = document.createElement('div');
+                div.className = 'tooth-block';
+                div.innerHTML = `<b>Зуб ${t}</b>
+                    <label style="margin-top:6px;">Фото до</label><input type="file" accept="image/*" data-tooth="${t}" data-type="photoBefore">
+                    <label>КТ до</label><input type="file" accept="image/*" data-tooth="${t}" data-type="ctBefore">
+                    <label>Фото после</label><input type="file" accept="image/*" data-tooth="${t}" data-type="photoAfter">
+                    <label>КТ после</label><input type="file" accept="image/*" data-tooth="${t}" data-type="ctAfter">`;
+                box.appendChild(div);
+            });
+        }
+
+        async function sendTextPlan() {
+            const phone = normPhone(document.getElementById('t-phone').value);
+            if (!token || !chatId) { alert('Впишите токен и Chat ID в настройках'); return; }
+            if (!phone) { alert('Укажите телефон пациента'); return; }
+
+            document.getElementById('t-status').innerText = 'Отправляем...';
+            const toothData = {};
+            const inputs = document.querySelectorAll('#t-tooth-blocks input[type=file]');
+            for (const inp of inputs) {
+                if (inp.files.length > 0) {
+                    const img = await compressImage(inp.files[0], 900, 0.7);
+                    if (img) {
+                        toothData[inp.dataset.tooth] = toothData[inp.dataset.tooth] || {};
+                        toothData[inp.dataset.tooth][inp.dataset.type] = true;
+                        // фото по зубам тоже едем как PLANPHOTO, слайд = 100 + индекс
+                        const blob = await (await fetch(img)).blob();
+                        const fd = new FormData();
+                        fd.append('chat_id', chatId);
+                        fd.append('photo', blob, 'tooth.jpg');
+                        fd.append('caption', `#PLANPHOTO|${phone}|${'tooth_' + inp.dataset.tooth + '_' + inp.dataset.type}`);
+                        await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: fd });
+                    }
+                }
+            }
+
+            const visit = {
+                id: Date.now(),
+                patientName: document.getElementById('t-name').value,
+                patientKey: phone,
+                date: document.getElementById('t-date').value || new Date().toISOString().split('T')[0],
+                title: document.getElementById('t-title').value || 'Осмотр',
+                teeth: document.getElementById('t-teeth').value,
+                items: document.getElementById('t-items').value,
+                desc: document.getElementById('t-desc').value,
+                total: document.getElementById('t-total').value,
+                status: 'in_progress'
+            };
+            const r = await tg('sendMessage', { chat_id: chatId, text: `#VISIT ${phone} | ${visit.patientName} | ${JSON.stringify(visit)}` });
+            if (!r.ok) { alert('Не отправилось: ' + r.description); document.getElementById('t-status').innerText = ''; return; }
+            flash('t-status', '✓ Визит отправлен');
+        }
+
+        // ======== УХОД ========
+        async function sendCare() {
+            const phone = normPhone(document.getElementById('c-phone').value);
+            const title = document.getElementById('c-title').value.trim();
+            const text = document.getElementById('c-text').value.trim();
+            if (!token || !chatId) { alert('Впишите токен и Chat ID в настройках'); return; }
+            if (!phone || !text) { alert('Нужны телефон и текст рекомендации'); return; }
+            const name = document.getElementById('c-name').value.trim();
+            const doctor = localStorage.getItem('trendoc_session') || 'Trent';
+            const r = await tg('sendMessage', { chat_id: chatId, text: `#CARE ${phone} | ${title || 'Рекомендации'} | ${text} | ${doctor}` });
+            if (!r.ok) { alert('Не отправилось: ' + r.description); return; }
+            document.getElementById('c-phone').value = ''; document.getElementById('c-title').value = '';
+            document.getElementById('c-text').value = ''; document.getElementById('c-name').value = '';
+            flash('c-status', '✓ Рекомендация отправлена');
+        }
+
+        // ======== ДОСТУП ========
+        async function grantAccess() {
+            const phone = normPhone(document.getElementById('a-phone').value);
+            const name = document.getElementById('a-name').value.trim();
+            if (!token || !chatId) { alert('Впишите токен и Chat ID в настройках'); return; }
+            if (!phone || !name) { alert('Заполните имя и телефон'); return; }
+            const code = String(Math.floor(100000 + Math.random() * 900000));
+            const r = await tg('sendMessage', { chat_id: chatId, text: `#ACCESS ${code} | ${phone} | ${name}` });
+            if (!r.ok) { alert('Не отправилось: ' + r.description); return; }
+            document.getElementById('a-result').innerHTML =
+                `Код пациента: <b style="font-size:20px; color:#B8860B;">${code}</b><br>
+                 <span style="font-size:13px; color:var(--light);">Продиктуйте его или отправьте ссылку:</span><br>
+                 <button class="btn btn-mini btn-yellow" onclick="navigator.clipboard.writeText(location.href.split('#')[0] + '#access=${code}'); alert('Ссылка скопирована')">Скопировать ссылку-приглашение</button>`;
+        }
+
+        // ======== ЧАТ ========
+        async function sendChatReply() {
+            const code = document.getElementById('ch-code').value.trim().toUpperCase();
+            const text = document.getElementById('ch-text').value.trim();
+            if (!token || !chatId) { alert('Впишите токен и Chat ID в настройках'); return; }
+            if (!code || !text) { alert('Нужны код сессии и текст'); return; }
+            const r = await tg('sendMessage', { chat_id: chatId, text: `#${code} ${text}` });
+            if (!r.ok) { alert('Не отправилось: ' + r.description); return; }
+            document.getElementById('ch-code').value = ''; document.getElementById('ch-text').value = '';
+            flash('ch-status', '✓ Ответ отправлен — пациент получит его в чате');
+        }
+    </script>
+</body>
+</html>
