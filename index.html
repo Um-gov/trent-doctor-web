@@ -1,718 +1,439 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Trent Doctor</title>
-    <link rel="apple-touch-icon" href="logo4.png">
-    <meta name="theme-color" content="#272727">
-    <style>
-        :root { --card:#fff; --text:#272727; --light:#AFA998; --border:#EBE8DC; --yellow:#F8E27D; }
-        * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-        body { font-family: Georgia, serif; background:#FCFAED; color:var(--text); margin:0; padding:0; padding-bottom:120px; }
-
-        #login-screen { position:fixed; inset:0; background:#272727; display:flex; justify-content:center; align-items:center; z-index:100; padding:20px; }
-        #login-screen.hidden { display:none; }
-        .login-box { background:#FCFAED; border-radius:12px; padding:25px; max-width:340px; width:100%; text-align:center; }
-        .login-box h1 { font-family:'Arial Narrow', sans-serif; font-size:22px; text-transform:uppercase; letter-spacing:2px; margin:0 0 5px; }
-        .login-box p { font-style:italic; color:var(--light); margin:0 0 15px; font-size:15px; }
-        .login-box input { width:100%; padding:12px; text-align:center; font-size:20px; letter-spacing:4px; border:1px solid var(--border); border-radius:6px; margin-bottom:10px; }
-
-        header { background:#272727; color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
-        header .doc-name { font-family:'Arial Narrow', sans-serif; font-weight:bold; text-transform:uppercase; letter-spacing:2px; font-size:16px; }
-        header .doc-role { font-style:italic; font-size:13px; opacity:.7; }
-        header button { background:none; border:1px solid #555; color:#fff; padding:6px 12px; border-radius:4px; font-size:12px; text-transform:uppercase; font-family:'Arial Narrow',sans-serif; cursor:pointer; }
-
-        .tabs { display:flex; background:#fff; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:50; overflow-x:auto; }
-        .tab { padding:12px 14px; text-align:center; font-family:'Arial Narrow',sans-serif; font-size:12px; font-weight:bold; text-transform:uppercase; color:var(--light); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
-        .tab.active { color:var(--text); border-bottom-color:var(--yellow); }
-        .tabpanel { display:none; padding:15px; max-width:600px; margin:0 auto; }
-        .tabpanel.active { display:block; }
-
-        .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:14px; }
-        label { font-family:'Arial Narrow',sans-serif; font-weight:bold; font-size:12px; text-transform:uppercase; display:block; margin:10px 0 4px; }
-        input, textarea, select { width:100%; padding:10px; border:1px solid var(--border); border-radius:4px; font-size:16px; font-family:inherit; background:#F9F9F9; }
-        .btn { background:var(--text); color:#fff; border:none; padding:14px; border-radius:8px; font-weight:bold; text-transform:uppercase; cursor:pointer; width:100%; margin-top:10px; font-family:'Arial Narrow',sans-serif; letter-spacing:1px; font-size:15px; }
-        .btn:active { transform:scale(.98); }
-        .btn-yellow { background:var(--yellow); color:var(--text); border:1px solid var(--text); }
-        .btn-mini { padding:6px 10px; font-size:12px; width:auto; margin-top:0; }
-        .btn-del { background:#FFEBEE; color:#C62828; width:auto; padding:4px 10px; margin:0; }
-        .btn-done { background:#E8F5E9; color:#2E7D32; }
-        .ok-msg { background:#E8F5E9; color:#2E7D32; padding:10px; border-radius:6px; text-align:center; margin-top:10px; font-style:italic; }
-        .hint { font-size:13px; font-style:italic; color:var(--light); margin-top:6px; }
-
-        /* Стили для рисования */
-        .photo-container { position:relative; max-width:100%; overflow:hidden; border-radius:8px; border:1px solid var(--border); }
-        .photo-canvas { position:absolute; top:0; left:0; width:100%; height:100%; cursor:crosshair; }
-        .photo-img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; }
-        .draw-controls { position:absolute; top:10px; right:10px; z-index:10; display:flex; gap:8px; }
-        .draw-btn { width:40px; height:40px; border-radius:50%; border:none; color:#fff; cursor:pointer; font-weight:bold; box-shadow:0 2px 6px rgba(0,0,0,.3); }
-        .draw-btn.active { transform:scale(1.1); box-shadow:0 0 0 3px rgba(255,255,255,0.5); }
-        .draw-btn.draw { background:#FF9800; }
-        .draw-btn.text { background:#2196F3; }
-        .draw-btn.clear { background:#C62828; }
-        .draw-btn.save { background:#4CAF50; }
-        
-        .slide-title-label { text-align:center; font-family:'Arial Narrow',sans-serif; font-weight:bold; letter-spacing:3px; text-transform:uppercase; color:#999; margin:10px 0 6px; }
-        .marker { position:absolute; width:28px; height:28px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; transform:translate(-50%,-50%); box-shadow:0 2px 6px rgba(0,0,0,.4); pointer-events:none; }
-        .pick-hint { text-align:center; font-size:13px; color:var(--light); font-style:italic; margin-top:6px; }
-        .pick-hint.active { color:#C62828; font-weight:bold; }
-        .finding { display:flex; gap:8px; align-items:flex-start; margin-top:8px; }
-        .finding .dot { width:22px; height:22px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; flex-shrink:0; margin-top:8px; }
-        .finding .col { flex:1; display:flex; flex-direction:column; gap:4px; }
-        .preview-item { display:flex; gap:10px; align-items:flex-start; margin-bottom:6px; }
-        .preview-item .dot { width:24px; height:24px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; flex-shrink:0; }
-
-        .tooth-block { background:#F9F9F9; border:1px solid var(--border); padding:10px; border-radius:6px; margin-top:8px; }
-        .tooth-block b { font-family:'Arial Narrow',sans-serif; text-transform:uppercase; font-size:13px; }
-        .status-dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Trent</title>
+<link rel="apple-touch-icon" href="logo4.png">
+<meta name="theme-color" content="#272727">
+<style>
+:root { --card:#fff; --text:#272727; --light:#AFA998; --border:#EBE8DC; --yellow:#F8E27D; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { font-family:Georgia, serif; background:#FCFAED; color:var(--text); margin:0; padding:0 0 90px; }
+#login-screen { position:fixed; inset:0; background:#272727; display:flex; justify-content:center; align-items:center; z-index:100; padding:20px; }
+#login-screen.hidden { display:none; }
+.login-box { background:#FCFAED; border-radius:12px; padding:25px; max-width:340px; width:100%; text-align:center; }
+.login-box h1 { font-family:'Arial Narrow',sans-serif; font-size:22px; text-transform:uppercase; letter-spacing:2px; margin:0 0 5px; }
+.login-box p { font-style:italic; color:var(--light); margin:0 0 15px; font-size:15px; }
+.login-box input { width:100%; padding:12px; text-align:center; font-size:18px; border:1px solid var(--border); border-radius:6px; margin-bottom:10px; }
+header { background:#272727; color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
+header .pat-name { font-family:'Arial Narrow',sans-serif; font-weight:bold; text-transform:uppercase; letter-spacing:2px; font-size:16px; }
+header .pat-sub { font-style:italic; font-size:12px; opacity:.7; }
+header button { background:none; border:1px solid #555; color:#fff; padding:6px 12px; border-radius:4px; font-size:12px; text-transform:uppercase; font-family:'Arial Narrow',sans-serif; cursor:pointer; }
+.tabs { display:flex; background:#fff; border-bottom:1px solid var(--border); position:sticky; top:0; z-index:50; overflow-x:auto; }
+.tab { padding:12px 14px; font-family:'Arial Narrow',sans-serif; font-size:12px; font-weight:bold; text-transform:uppercase; color:var(--light); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
+.tab.active { color:var(--text); border-bottom-color:var(--yellow); }
+.tabpanel { display:none; padding:15px; max-width:600px; margin:0 auto; }
+.tabpanel.active { display:block; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:14px; }
+.card h3 { font-family:'Arial Narrow',sans-serif; text-transform:uppercase; letter-spacing:1px; font-size:15px; margin:0 0 8px; }
+label { font-family:'Arial Narrow',sans-serif; font-weight:bold; font-size:12px; text-transform:uppercase; display:block; margin:8px 0 4px; }
+input, textarea { width:100%; padding:10px; border:1px solid var(--border); border-radius:6px; font-size:16px; font-family:inherit; background:#F9F9F9; }
+.btn { background:var(--text); color:#fff; border:none; padding:14px; border-radius:8px; font-weight:bold; text-transform:uppercase; cursor:pointer; width:100%; margin-top:10px; font-family:'Arial Narrow',sans-serif; letter-spacing:1px; font-size:15px; }
+.btn:active { transform:scale(.98); }
+.btn-yellow { background:var(--yellow); color:var(--text); border:1px solid var(--text); }
+.ok-msg { background:#E8F5E9; color:#2E7D32; padding:10px; border-radius:6px; text-align:center; margin-top:10px; font-style:italic; }
+.hint { font-size:13px; font-style:italic; color:var(--light); margin-top:6px; }
+.slide { margin-bottom:16px; }
+.slide .lbl { text-align:center; font-family:'Arial Narrow',sans-serif; font-weight:bold; letter-spacing:3px; text-transform:uppercase; color:#999; margin:8px 0 6px; }
+.photo-box { position:relative; border-radius:8px; overflow:hidden; }
+.photo-box img { width:100%; display:block; }
+.marker { position:absolute; width:28px; height:28px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; transform:translate(-50%,-50%); box-shadow:0 2px 6px rgba(0,0,0,.4); }
+.legend { display:flex; gap:8px; align-items:flex-start; margin-top:6px; }
+.legend .dot { width:22px; height:22px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; flex-shrink:0; }
+.visit-item { border:1px solid var(--border); border-radius:8px; padding:12px; margin-bottom:10px; background:#F9F9F9; }
+.visit-item b { font-family:'Arial Narrow',sans-serif; text-transform:uppercase; }
+.visit-item .price { font-size:18px; font-weight:bold; color:#B8860B; }
+.tooth-photo { margin-top:6px; }
+.tooth-photo img { width:100%; border-radius:6px; margin-top:4px; }
+.care-item { border-left:4px solid var(--yellow); background:#fff; padding:12px; border-radius:0 8px 8px 0; margin-bottom:10px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+.care-item b { font-family:'Arial Narrow',sans-serif; text-transform:uppercase; }
+.care-item .doc { font-style:italic; font-size:12px; color:var(--light); margin-top:4px; }
+#chat-window { position:fixed; left:0; right:0; bottom:70px; top:0; background:#FCFAED; z-index:80; display:none; flex-direction:column; }
+#chat-window.open { display:flex; }
+#chat-header { background:#272727; color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
+#chat-messages { flex:1; overflow-y:auto; padding:15px; }
+.msg { max-width:85%; padding:10px 14px; border-radius:12px; margin-bottom:8px; font-size:15px; }
+.msg.me { background:var(--yellow); margin-left:auto; }
+.msg.admin { background:#fff; border:1px solid var(--border); }
+#chat-input-bar { display:flex; gap:8px; padding:10px; background:#fff; border-top:1px solid var(--border); }
+#chat-input-bar input { flex:1; }
+#chat-input-bar button { background:var(--text); color:#fff; border:none; border-radius:8px; padding:0 18px; font-weight:bold; cursor:pointer; }
+.tabbar { position:fixed; bottom:0; left:0; right:0; background:#272727; display:flex; z-index:90; }
+.tabbar .tb { flex:1; text-align:center; padding:12px 4px; color:#AFA998; font-family:'Arial Narrow',sans-serif; font-size:11px; text-transform:uppercase; cursor:pointer; border-top:3px solid transparent; }
+.tabbar .tb.active { color:#fff; border-top-color:var(--yellow); }
+.empty { text-align:center; font-style:italic; color:var(--light); padding:30px 10px; }
+</style>
 </head>
 <body>
 
-    <!-- ВХОД -->
-    <div id="login-screen">
-        <div class="login-box">
-            <h1>Trent Doctor</h1>
-            <p>Введите ваш персональный код</p>
-            <input type="text" id="login-code" placeholder="S-XXXX" onkeydown="if(event.key==='Enter') doLogin()">
-            <button class="btn" onclick="doLogin()">Войти</button>
-        </div>
-    </div>
+<div id="login-screen">
+  <div class="login-box">
+    <h1>Trent</h1>
+    <p>Введите код доступа от клиники</p>
+    <input type="tel" id="acc-phone" placeholder="Ваш телефон (10 цифр)">
+    <input type="text" id="acc-code" placeholder="Код (6 цифр)">
+    <input type="text" id="acc-name" placeholder="Ваше имя">
+    <button class="btn" onclick="doAccess()">Войти</button>
+    <p class="hint">Код выдаёт врач на приёме</p>
+  </div>
+</div>
 
-    <header>
-        <div>
-            <div class="doc-name" id="hdr-name">Trent Doctor</div>
-            <div class="doc-role" id="hdr-role"></div>
-        </div>
-        <button onclick="logout()">Выйти</button>
-    </header>
+<header>
+  <div>
+    <div class="pat-name" id="hdr-name">Trent</div>
+    <div class="pat-sub" id="hdr-sub"></div>
+  </div>
+  <button onclick="logout()">Выйти</button>
+</header>
 
-    <div class="tabs" id="tabs-bar" style="display:none;">
-        <div class="tab active" onclick="showTab('plan-visual', this)">Визуальный план</div>
-        <div class="tab" onclick="showTab('plan-text', this)">Текстовый план</div>
-        <div class="tab" onclick="showTab('care', this)">Уход</div>
-        <div class="tab" onclick="showTab('access', this)">Доступ</div>
-        <div class="tab" onclick="showTab('chat', this)">Чат</div>
-        <div class="tab" onclick="showTab('settings', this)">Настройки</div>
-    </div>
+<div id="tab-plan" class="tabpanel active"><div id="plan-box"></div></div>
+<div id="tab-visits" class="tabpanel"><div id="visits-box"></div></div>
+<div id="tab-care" class="tabpanel"><div id="care-box"></div></div>
+<div id="tab-settings" class="tabpanel">
+  <div class="card">
+    <h3>Подключение</h3>
+    <label>Bot Token (от @BotFather)</label>
+    <input type="text" id="cfg-token" placeholder="123456789:AAExxxx...">
+    <label>Chat ID клиники</label>
+    <input type="text" id="cfg-chat" placeholder="6314113716">
+    <label>Supabase Project URL</label>
+    <input type="text" id="cfg-sburl" placeholder="https://xxxx.supabase.co">
+    <label>Supabase anon key</label>
+    <input type="text" id="cfg-sbkey" placeholder="eyJ...">
+    <button class="btn" onclick="saveConfig()">Сохранить</button>
+    <p class="hint">Те же значения, что и в веб-версии врача. Сохраняются только на этом телефоне.</p>
+  </div>
+</div>
 
-    <!-- ВИЗУАЛЬНЫЙ ПЛАН -->
-    <div id="tab-plan-visual" class="tabpanel active">
-        <div class="card">
-            <label>Телефон пациента (10 цифр)</label>
-            <input type="tel" id="v-phone" placeholder="9991234567">
-            <label>Имя пациента</label>
-            <input type="text" id="v-name" placeholder="Георгий">
-            <label>Заголовок плана</label>
-            <input type="text" id="v-title" placeholder="Комплексный план лечения">
-        </div>
-        <div id="v-slides"></div>
-        <button class="btn btn-yellow" onclick="addSlide()">+ Слайд</button>
-        <button class="btn" onclick="publishVisual()">Отправить</button>
-        <div id="v-status"></div>
-    </div>
+<div class="tabbar">
+  <div class="tb active" onclick="showTab('plan', this)">План</div>
+  <div class="tb" onclick="showTab('visits', this)">Визиты</div>
+  <div class="tb" onclick="showTab('care', this)">Уход</div>
+  <div class="tb" onclick="openChat(this)">Чат</div>
+  <div class="tb" onclick="showTab('settings', this)">Ещё</div>
+</div>
 
-    <!-- ТЕКСТОВЫЙ ПЛАН -->
-    <div id="tab-plan-text" class="tabpanel">
-        <div class="card">
-            <label>Имя пациента</label>
-            <input type="text" id="t-name" placeholder="Георгий">
-            <label>Телефон пациента</label>
-            <input type="tel" id="t-phone" placeholder="9991234567">
-            <label>Дата визита</label>
-            <input type="date" id="t-date">
-            <label>Название визита</label>
-            <input type="text" id="t-title" placeholder="Первичная консультация с КТ">
-            <label>Какие зубы лечим (через запятую)</label>
-            <input type="text" id="t-teeth" placeholder="16, 26, 36" oninput="renderToothBlocks()">
-            <div id="t-tooth-blocks"></div>
-            <label>Процедуры (Название — Цена)</label>
-            <textarea id="t-items" style="height:80px;" placeholder="Пломба 16 — 5000&#10;Коронка 26 — 15000"></textarea>
-            <label>Описание</label>
-            <textarea id="t-desc" style="height:60px;"></textarea>
-            <label>Итоговая стоимость</label>
-            <input type="text" id="t-total" placeholder="20000">
-            <button class="btn" onclick="sendTextPlan()">Отправить</button>
-            <div id="t-status"></div>
-        </div>
-    </div>
+<div id="chat-window">
+  <div id="chat-header">
+    <b style="font-family:'Arial Narrow',sans-serif; letter-spacing:1px;">ЧАТ С КЛИНИКОЙ</b>
+    <button style="background:none; border:1px solid #555; color:#fff; padding:4px 10px; border-radius:4px; cursor:pointer;" onclick="closeChat()">✕</button>
+  </div>
+  <div id="chat-messages"></div>
+  <div id="chat-input-bar">
+    <input type="text" id="chat-input" placeholder="Сообщение..." onkeydown="if(event.key==='Enter') sendChat()">
+    <button onclick="sendChat()">➤</button>
+  </div>
+</div>
 
-    <!-- УХОД -->
-    <div id="tab-care" class="tabpanel">
-        <div class="card">
-            <label>Телефон пациента</label>
-            <input type="tel" id="c-phone" placeholder="9991234567">
-            <label>Имя пациента</label>
-            <input type="text" id="c-name" placeholder="Георгий">
-            <label>Заголовок рекомендации</label>
-            <input type="text" id="c-title" placeholder="Уход после установки коронки">
-            <label>Текст рекомендации</label>
-            <textarea id="c-text" style="height:70px;"></textarea>
-            <button class="btn" onclick="sendCare()">Отправить</button>
-            <div id="c-status"></div>
-        </div>
-    </div>
+<script>
+// ======== СОСТОЯНИЕ ========
+let TG_TOKEN = localStorage.getItem('trent_token') || '';
+let TG_CHAT  = localStorage.getItem('trent_chat') || '';
+let SB_URL   = localStorage.getItem('trent_sb_url') || '';
+let SB_KEY   = localStorage.getItem('trent_sb_key') || '';
 
-    <!-- ДОСТУП -->
-    <div id="tab-access" class="tabpanel">
-        <div class="card">
-            <label>Телефон пациента</label>
-            <input type="tel" id="a-phone" placeholder="9991234567">
-            <label>Имя пациента</label>
-            <input type="text" id="a-name" placeholder="Георгий">
-            <button class="btn" onclick="grantAccess()">Выдать код</button>
-            <div id="a-result"></div>
-        </div>
-    </div>
+let identity = JSON.parse(localStorage.getItem('trent_identity') || 'null');
+let richPlan = JSON.parse(localStorage.getItem('trent_richplan') || 'null');
+let visits   = JSON.parse(localStorage.getItem('trent_visits') || '[]');
+let careList = JSON.parse(localStorage.getItem('trent_care') || '[]');
+let pendingAccess = JSON.parse(localStorage.getItem('trent_pending') || '[]');
+let chatHistory = JSON.parse(localStorage.getItem('trent_chatlog') || '[]');
+let CHAT_SESSION = localStorage.getItem('trent_session_code') || '';
 
-    <!-- ЧАТ -->
-    <div id="tab-chat" class="tabpanel">
-        <div class="card">
-            <b style="font-family:'Arial Narrow',sans-serif; text-transform:uppercase;">Ответить пациенту</b>
-            <label>Код сессии пациента (например АБВ123)</label>
-            <input type="text" id="ch-code" placeholder="АБВ123">
-            <label>Ответ</label>
-            <textarea id="ch-text" style="height:70px;"></textarea>
-            <button class="btn" onclick="sendChatReply()">Отправить</button>
-            <div id="ch-status"></div>
-        </div>
-        <div class="card">
-            <b style="font-family:'Arial Narrow',sans-serif; text-transform:uppercase;">Памятка</b>
-            <p class="hint">Код сессии виден в Telegram в подписи каждого сообщения пациента: «💬 АБВ123 — Имя».</p>
-        </div>
-    </div>
+let tgOffset = parseInt(localStorage.getItem('trent_tg_offset') || '0');
+let sbDataLast = localStorage.getItem('trent_sb_last') || '1970-01-01T00:00:00Z';
+let sbChatLast = localStorage.getItem('trent_sb_chat_last') || '1970-01-01T00:00:00Z';
 
-    <!-- НАСТРОЙКИ -->
-    <div id="tab-settings" class="tabpanel">
-        <div class="card">
-            <b style="font-family:'Arial Narrow',sans-serif; text-transform:uppercase;">
-                <span class="status-dot" id="cfg-dot" style="background:#E57373;"></span>Состояние подключения
-            </b>
-            <div id="cfg-status" class="hint"></div>
-        </div>
-        <div class="card">
-            <label>Bot Token (от @BotFather)</label>
-            <input type="text" id="s-token" placeholder="123456789:AAExxxx...">
-            <label>Chat ID (ваша личка или группа)</label>
-            <input type="text" id="s-chat" placeholder="6314113716">
-            <button class="btn" onclick="saveSettings()">Сохранить настройки</button>
-            <p class="hint">Токен и Chat ID сохраняются только в этом браузере и не попадают на GitHub. Вписывайте те же значения, что в приложении пациента — тогда обе версии будут работать с одним чатом.</p>
-        </div>
-        <div class="card">
-            <button class="btn btn-yellow" onclick="testConnection()">Проверить связь с ботом</button>
-            <div id="s-test"></div>
-        </div>
-    </div>
+const COLORS = { o:'#FF9800', b:'#2196F3', g:'#4CAF50' };
 
-    <script>
-        // ======== НАСТРОЙКИ ========
-        let token = localStorage.getItem('trendoc_token') || '';
-        let chatId = localStorage.getItem('trendoc_chat') || '';
+function save(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
 
-        function updateConfigStatus() {
-            const ok = token && chatId;
-            document.getElementById('cfg-dot').style.background = ok ? '#81C784' : '#E57373';
-            document.getElementById('cfg-status').innerText = ok
-                ? 'Подключено: Chat ID ' + chatId
-                : 'Не подключено — заполните поля ниже и сохраните';
+function saveConfig() {
+  TG_TOKEN = document.getElementById('cfg-token').value.trim();
+  TG_CHAT  = document.getElementById('cfg-chat').value.trim();
+  SB_URL   = document.getElementById('cfg-sburl').value.trim().replace(/\/+$/, '');
+  SB_KEY   = document.getElementById('cfg-sbkey').value.trim();
+  localStorage.setItem('trent_token', TG_TOKEN);
+  localStorage.setItem('trent_chat', TG_CHAT);
+  localStorage.setItem('trent_sb_url', SB_URL);
+  localStorage.setItem('trent_sb_key', SB_KEY);
+  alert('Сохранено');
+}
+function fillConfig() {
+  document.getElementById('cfg-token').value = TG_TOKEN;
+  document.getElementById('cfg-chat').value = TG_CHAT;
+  document.getElementById('cfg-sburl').value = SB_URL;
+  document.getElementById('cfg-sbkey').value = SB_KEY;
+}
+
+// ======== ВХОД ========
+function doAccess() {
+  const phone = (document.getElementById('acc-phone').value || '').replace(/\D/g, '').slice(-10);
+  const code = document.getElementById('acc-code').value.trim();
+  const name = document.getElementById('acc-name').value.trim() || 'Пациент';
+  if (!phone || !code) { alert('Введите телефон и код'); return; }
+  identity = { key: phone, name: name };
+  save('trent_identity', identity);
+  if (!CHAT_SESSION) {
+    CHAT_SESSION = Math.random().toString(36).slice(2, 8).toUpperCase();
+    localStorage.setItem('trent_session_code', CHAT_SESSION);
+  }
+  enterApp();
+}
+
+function enterApp() {
+  if (!identity) return;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('hdr-name').innerText = identity.name;
+  document.getElementById('hdr-sub').innerText = 'Сессия ' + CHAT_SESSION;
+  renderAll();
+}
+
+function logout() { localStorage.clear(); location.reload(); }
+
+(function () {
+  fillConfig();
+  if (identity) enterApp();
+})();
+
+// ======== ВКЛАДКИ ========
+function showTab(id, el) {
+  document.querySelectorAll('.tabpanel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tabbar .tb').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  if (id === 'plan') renderPlan();
+  if (id === 'visits') renderVisits();
+  if (id === 'care') renderCare();
+  if (id === 'settings') fillConfig();
+  window.scrollTo(0, 0);
+}
+function openChat(el) {
+  document.getElementById('chat-window').classList.add('open');
+  document.querySelectorAll('.tabbar .tb').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderChat();
+}
+function closeChat() { document.getElementById('chat-window').classList.remove('open'); }
+
+// ======== TELEGRAM ========
+async function tgPoll() {
+  if (!TG_TOKEN) return;
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/getUpdates?offset=${tgOffset}&timeout=0`);
+    const d = await r.json();
+    if (!d.ok) return;
+    for (const upd of d.result) {
+      tgOffset = Math.max(tgOffset, upd.update_id + 1);
+      const msg = upd.message;
+      if (!msg || !msg.text) continue;
+      handleDoctorText(msg.text, msg.photo ? msg : null);
+    }
+    localStorage.setItem('trent_tg_offset', String(tgOffset));
+  } catch (e) {}
+}
+
+function handleDoctorText(text, msgObj) {
+  // Код доступа: #ACCESS 123456 | 9991234567 | Имя
+  let m = text.match(/#ACCESS\s+(\d+)\s*\|\s*(\d+)\s*\|\s*([^\n|]+)/);
+  if (m) {
+    pendingAccess.push({ code: m[1], phone: m[2], name: m[3].trim() });
+    save('trent_pending', pendingAccess);
+  }
+  // Уход: #CARE phone | title | text | doctor
+  m = text.match(/#CARE\s+(\d+)\s*\|\s*([^|]*)\|\s*([^|]*)\|?([^]*)/);
+  if (m && identity && m[1] === identity.key) {
+    careList.push({ title: m[2].trim() || 'Рекомендации', text: m[3].trim(), doctor: (m[4] || 'Trent').trim(), created: new Date().toISOString() });
+    save('trent_care', careList);
+    renderCare();
+  }
+  // Визит: #VISIT phone | name | json
+  m = text.match(/#VISIT\s+(\d+)\s*\|\s*([^|]*)\|\s*([\s\S]+)/);
+  if (m && identity && m[1] === identity.key) {
+    try { visits.push(JSON.parse(m[3].trim())); save('trent_visits', visits); renderVisits(); } catch (e) {}
+  }
+  // План: #PLAN phone | name | json
+  m = text.match(/#PLAN\s+(\d+)\s*\|\s*([^|]*)\|\s*([\s\S]+)/);
+  if (m && identity && m[1] === identity.key) {
+    try { richPlan = JSON.parse(m[3].trim()); save('trent_richplan', richPlan); renderPlan(); } catch (e) {}
+  }
+  // Фото слайда: caption #PLANPHOTO|phone|index
+  if (msgObj && msgObj.photo && msgObj.caption) {
+    const c = msgObj.caption.match(/#PLANPHOTO\|(\d+)\|(.+)/);
+    if (c && identity && c[1] === identity.key) {
+      const fileId = msgObj.photo[msgObj.photo.length - 1].file_id;
+      storeTgPhoto(fileId, 'planphoto_' + c[2].trim());
+    }
+  }
+  // Сообщение от врача вручную для чата: содержит код сессии
+  if (text.includes('#' + CHAT_SESSION) && CHAT_SESSION) {
+    const body = text.replace('#' + CHAT_SESSION, '').trim();
+    if (body) { chatHistory.push({ from: 'admin', text: body }); save('trent_chatlog', chatHistory); renderChat(); }
+  }
+}
+
+async function storeTgPhoto(fileId, key) {
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${TG_TOKEN}/getFile?file_id=${fileId}`);
+    const d = await r.json();
+    if (!d.ok) return;
+    const url = `https://api.telegram.org/file/bot${TG_TOKEN}/` + d.result.file_path;
+    localStorage.setItem('trent_photo_' + key, url);
+    renderPlan(); renderVisits();
+  } catch (e) {}
+}
+
+// ======== SUPABASE ========
+async function pollSupabase() {
+  if (!SB_URL || SB_URL.includes('xxxx') || !SB_KEY || !identity) return;
+  const headers = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY };
+  try {
+    const url = SB_URL + '/rest/v1/trent_data?or=(phone.eq.' + identity.key + ',phone.eq.' + CHAT_SESSION + ')&created_at=gt.' + encodeURIComponent(sbDataLast) + '&order=created_at.asc&select=*';
+    const r = await fetch(url, { headers });
+    if (!r.ok) return;
+    const rows = await r.json();
+    let latest = sbDataLast;
+    for (const row of rows) {
+      if (row.created_at > latest) latest = row.created_at;
+      const p = row.payload || {};
+      if (row.kind === 'plan') {
+        richPlan = p; save('trent_richplan', richPlan); renderPlan();
+      }
+      if (row.kind === 'visit') {
+        if (!visits.find(v => v.id === p.id)) { visits.push(p); save('trent_visits', visits); renderVisits(); }
+      }
+      if (row.kind === 'care') {
+        careList.push({ title: p.title || 'Рекомендации', text: p.text || '', doctor: p.doctor || 'Trent', created: row.created_at });
+        save('trent_care', careList); renderCare();
+      }
+      if (row.kind === 'access') {
+        pendingAccess.push({ code: p.code, phone: row.phone, name: p.name }); save('trent_pending', pendingAccess);
+      }
+      if (row.kind === 'chat_d') {
+        chatHistory.push({ from: 'admin', text: p.text || '' }); save('trent_chatlog', chatHistory); renderChat();
+        if (row.created_at > sbChatLast) { sbChatLast = row.created_at; localStorage.setItem('trent_sb_chat_last', sbChatLast); }
+      }
+    }
+    if (latest > sbDataLast) { sbDataLast = latest; localStorage.setItem('trent_sb_last', sbDataLast); }
+  } catch (e) {}
+}
+
+async function sendChat() {
+  const inp = document.getElementById('chat-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  chatHistory.push({ from: 'me', text: text });
+  save('trent_chatlog', chatHistory);
+  renderChat();
+  inp.value = '';
+  // В Supabase — врач увидит во вкладке «Чат»
+  if (SB_URL && SB_KEY) {
+    try {
+      await fetch(SB_URL + '/rest/v1/trent_data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, Prefer: 'return=minimal' },
+        body: JSON.stringify({ kind: 'chat_p', phone: CHAT_SESSION, payload: { text: text, name: identity ? identity.name : 'Пациент' } })
+      });
+    } catch (e) {}
+  }
+  // И в Telegram (запись в чате клиники)
+  if (TG_TOKEN && TG_CHAT) {
+    try {
+      await fetch(`https://api.telegram.org/bot${TG_TOKEN}/sendMessage`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: TG_CHAT, text: `💬 ${CHAT_SESSION} — ${identity ? identity.name : 'Пациент'}: ${text}` })
+      });
+    } catch (e) {}
+  }
+}
+
+// ======== РЕНДЕР ========
+function renderAll() { renderPlan(); renderVisits(); renderCare(); }
+
+function renderPlan() {
+  const box = document.getElementById('plan-box');
+  if (!richPlan) {
+    box.innerHTML = '<div class="empty">План лечения появится здесь,<br>когда врач его отправит</div>';
+    return;
+  }
+  let html = '<div class="card"><h3>' + (richPlan.title || 'План лечения') + '</h3>';
+  (richPlan.slides || []).forEach((s, si) => {
+    const photoUrl = s.photoUrl || localStorage.getItem('trent_photo_planphoto_' + si);
+    html += '<div class="slide">';
+    if (s.title) html += '<div class="lbl">' + s.title + '</div>';
+    if (photoUrl) {
+      html += '<div class="photo-box"><img src="' + photoUrl + '">';
+      (s.findings || []).forEach((f, fi) => {
+        if (f.x !== null && f.x !== undefined)
+          html += '<div class="marker" style="left:' + f.x + '%;top:' + f.y + '%;background:' + (COLORS[f.c] || '#FF9800') + '">' + (fi + 1) + '</div>';
+      });
+      html += '</div>';
+      (s.findings || []).forEach((f, fi) => {
+        html += '<div class="legend"><div class="dot" style="background:' + (COLORS[f.c] || '#FF9800') + '">' + (fi + 1) + '</div><span>' + (f.t || '') + '</span></div>';
+      });
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+  box.innerHTML = html;
+}
+
+function renderVisits() {
+  const box = document.getElementById('visits-box');
+  if (visits.length === 0) {
+    box.innerHTML = '<div class="empty">Визиты появятся здесь после приёма</div>';
+    return;
+  }
+  box.innerHTML = visits.slice().reverse().map(v => {
+    let teethHtml = '';
+    const toothMap = v.toothData || {};
+    (v.teeth || '').split(',').map(t => t.trim()).filter(Boolean).forEach(t => {
+      const td = toothMap[t] || {};
+      let ph = '';
+      ['photoBefore', 'ctBefore', 'photoAfter', 'ctAfter'].forEach(tp => {
+        const url = td[tp] || localStorage.getItem('trent_photo_tooth_' + t + '_' + tp);
+        if (url) {
+          const names = { photoBefore: 'Фото до', ctBefore: 'КТ до', photoAfter: 'Фото после', ctAfter: 'КТ после' };
+          ph += '<div class="tooth-photo"><small>' + names[tp] + '</small><img src="' + url + '"></div>';
         }
+      });
+      if (ph) teethHtml += '<div style="margin-top:8px;"><b style="font-family:\'Arial Narrow\',sans-serif;">Зуб ' + t + '</b>' + ph + '</div>';
+    });
+    return '<div class="visit-item">' +
+      '<b>' + (v.date || '') + ' — ' + (v.title || 'Осмотр') + '</b>' +
+      (v.teeth ? '<div class="hint">Зубы: ' + v.teeth + '</div>' : '') +
+      (v.items ? '<div style="white-space:pre-wrap; margin-top:6px;">' + v.items + '</div>' : '') +
+      (v.desc ? '<div class="hint">' + v.desc + '</div>' : '') +
+      (v.total ? '<div class="price">Итого: ' + v.total + ' ₽</div>' : '') +
+      teethHtml + '</div>';
+  }).join('');
+}
 
-        function saveSettings() {
-            const t = document.getElementById('s-token').value.trim();
-            const c = document.getElementById('s-chat').value.trim();
-            if (!t || !c) { alert('Заполните оба поля'); return; }
-            token = t;
-            chatId = c;
-            localStorage.setItem('trendoc_token', token);
-            localStorage.setItem('trendoc_chat', chatId);
-            updateConfigStatus();
-            alert('Настройки сохранены');
-        }
+function renderCare() {
+  const box = document.getElementById('care-box');
+  if (careList.length === 0) {
+    box.innerHTML = '<div class="empty">Рекомендации появятся здесь после приёма</div>';
+    return;
+  }
+  box.innerHTML = careList.slice().reverse().map(c =>
+    '<div class="care-item"><b>' + (c.title || 'Рекомендации') + '</b>' +
+    '<div style="white-space:pre-wrap; margin-top:4px;">' + (c.text || '') + '</div>' +
+    '<div class="doc">' + (c.doctor || '') + '</div></div>').join('');
+}
 
-        async function testConnection() {
-            if (!token) { alert('Сначала впишите токен'); return; }
-            try {
-                const r = await fetch(`https://api.telegram.org/bot\${token}/getMe`);
-                const d = await r.json();
-                const box = document.getElementById('s-test');
-                if (d.ok) {
-                    const info = chatId
-                        ? `Бот @${d.result.username} доступен. Chat ID: ${chatId}. Можно отправлять сообщения.`
-                        : `Бот @\${d.result.username} доступен. Теперь впишите Chat ID.`;
-                    box.innerHTML = `<div class="ok-msg">✓ \${info}</div>`;
-                } else {
-                    box.innerHTML = `<div class="ok-msg" style="background:#FFEBEE;color:#C62828;">Ошибка: \${d.description}</div>`;
-                }
-            } catch (e) {
-                alert('Нет связи с Telegram — проверьте интернет');
-            }
-        }
+function renderChat() {
+  const box = document.getElementById('chat-messages');
+  box.innerHTML = chatHistory.map(m =>
+    '<div class="msg ' + (m.from === 'me' ? 'me' : 'admin') + '">' + (m.text || '') + '</div>').join('');
+  box.scrollTop = box.scrollHeight;
+}
 
-        // ======== ВХОД ========
-        function doLogin() {
-            const code = document.getElementById('login-code').value.trim().toUpperCase();
-            if (!code) return;
-            localStorage.setItem('trendoc_session', code);
-            enterApp(code);
-            if (!token || !chatId) {
-                showTab('settings', document.querySelector('.tab:last-child'));
-                alert('Первый запуск: перейдите на вкладку «Настройки» и впишите токен бота и Chat ID.');
-            }
-        }
-
-        function enterApp(code) {
-            document.getElementById('login-screen').classList.add('hidden');
-            document.getElementById('tabs-bar').style.display = 'flex';
-            document.getElementById('hdr-role').innerText = 'Код ' + code;
-            updateConfigStatus();
-        }
-
-        function logout() {
-            localStorage.removeItem('trendoc_session');
-            location.reload();
-        }
-
-        (function () {
-            const s = localStorage.getItem('trendoc_session');
-            if (s) enterApp(s);
-        })();
-
-        // ======== ВКЛАДКИ ========
-        function showTab(id, el) {
-            document.querySelectorAll('.tabpanel').forEach(p => p.classList.remove('active'));
-            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-            if (el) el.classList.add('active');
-            document.getElementById('tab-' + id).classList.add('active');
-            if (id === 'settings') updateConfigStatus();
-            window.scrollTo(0, 0);
-        }
-
-        // ======== TELEGRAM ========
-        async function tg(method, params) {
-            const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(params)
-            });
-            return res.json();
-        }
-
-        function normPhone(p) { return (p || '').replace(/\D/g, '').slice(-10); }
-
-        function flash(id, text) {
-            const el = document.getElementById(id);
-            el.innerHTML = `<div class="ok-msg">\${text}</div>`;
-            setTimeout(() => el.innerHTML = '', 4000);
-        }
-
-        function requireConfig() {
-            if (!token || !chatId) {
-                showTab('settings', document.querySelector('.tab:last-child'));
-                alert('Сначала настройте токен и Chat ID на вкладке «Настройки»');
-                return false;
-            }
-            return true;
-        }
-
-        function compressImage(file, maxWidth = 1200, quality = 0.72) {
-            return new Promise(resolve => {
-                const reader = new FileReader();
-                reader.onload = e => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const scale = Math.min(1, maxWidth / img.width);
-                        const c = document.createElement('canvas');
-                        c.width = img.width * scale; c.height = img.height * scale;
-                        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                        resolve(c.toDataURL('image/jpeg', quality));
-                    };
-                    img.onerror = () => resolve('');
-                    img.src = e.target.result;
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        // ======== ВИЗУАЛЬНЫЙ ПЛАН (С РИСОВАНИЕМ) ========
-        const COLORS = { o: '#FF9800', b: '#2196F3', g: '#4CAF50' };
-        let vSlides = ;
-        let pickTarget = null;
-
-        function addSlide() { vSlides.push({ title: '', img: '', findings: , drawing: null }); renderVisual(); }
-        function addFinding(si) { vSlides[si].findings.push({ text: '', color: 'o', x: null, y: null }); renderVisual(); }
-        function delFinding(si, fi) { vSlides[si].findings.splice(fi, 1); renderVisual(); }
-        function delSlide(si) { vSlides.splice(si, 1); renderVisual(); }
-
-        function onSlidePhoto(input, si) {
-            const file = input.files;
-            if (!file) return;
-            compressImage(file).then(data => { 
-                vSlides[si].img = data; 
-                vSlides[si].drawing = null; // Сброс рисунка при смене фото
-                renderVisual(); 
-            });
-        }
-
-        function onPhotoClick(event, si) {
-            if (!pickTarget || pickTarget.slide !== si) return;
-            const rect = event.currentTarget.getBoundingClientRect();
-            vSlides[si].findings[pickTarget.fi].x = Math.round((event.clientX - rect.left) / rect.width * 100);
-            vSlides[si].findings[si].findings[pickTarget.fi].y = Math.round((event.clientY - rect.top) / rect.height * 100);
-            pickTarget = null;
-            renderVisual();
-        }
-
-        function startPick(si, fi) {
-            pickTarget = (pickTarget && pickTarget.slide === si && pickTarget.fi === fi) ? null : { slide: si, fi: fi };
-            renderVisual();
-        }
-
-        // Логика рисования
-        function initDrawing(canvas, img, slideIndex) {
-            const ctx = canvas.getContext('2d');
-            const rect = canvas.getBoundingClientRect();
-            const ratioH = img.naturalHeight / rect.height;
-            const ratioW = img.naturalWidth / rect.width;
-            
-            // Восстанавливаем старый рисунок, если есть
-            if (vSlides[slideIndex].drawing) {
-                const oldImg = new Image();
-                oldImg.src = vSlides[slideIndex].drawing;
-                oldImg.onload = () => ctx.drawImage(oldImg, 0, 0, rect.width, rect.height);
-            }
-
-            let isDrawing = false;
-            let lastX = 0, lastY = 0;
-            let mode = 'draw'; // 'draw' или 'text'
-            let tempText = '';
-            let tempTextPos = { x: 0, y: 0 };
-
-            canvas.addEventListener('mousedown', (e) => {
-                const pos = getMousePos(canvas, e);
-                isDrawing = true;
-                lastX = pos.x;
-                lastY = pos.y;
-                if (mode === 'text') {
-                    tempTextPos = { x: pos.x, y: pos.y };
-                    tempText = prompt('Введите текст подписи:');
-                    if (tempText) {
-                        ctx.font = '16px Arial';
-                        ctx.fillStyle = '#C62828';
-                        ctx.fillText(tempText, pos.x, pos.y);
-                        saveDrawing(slideIndex, canvas);
-                    }
-                }
-            });
-
-            canvas.addEventListener('mousemove', (e) => {
-                if (!isDrawing || mode !== 'draw') return;
-                const pos = getMousePos(canvas, e);
-                ctx.beginPath();
-                ctx.moveTo(lastX, lastY);
-                ctx.lineTo(pos.x, pos.y);
-                ctx.strokeStyle = '#C62828';
-                ctx.lineWidth = 3;
-                ctx.lineCap = 'round';
-                ctx.stroke();
-                lastX = pos.x;
-                lastY = pos.y;
-            });
-
-            canvas.addEventListener('mouseup', () => { isDrawing = false; saveDrawing(slideIndex, canvas); });
-            canvas.addEventListener('mouseleave', () => { isDrawing = false; saveDrawing(slideIndex, canvas); });
-
-            function getMousePos(canvas, evt) {
-                const rect = canvas.getBoundingClientRect();
-                return {
-                    x: evt.clientX - rect.left,
-                    y: evt.clientY - rect.top
-                };
-            }
-
-            // Кнопки управления рисованием (добавляем их динамически)
-            const controls = canvas.parentElement.querySelector('.draw-controls');
-            if (!controls) {
-                const c = document.createElement('div');
-                c.className = 'draw-controls';
-                c.innerHTML = `
-                    <button class="draw-btn draw active" title="Рисовать" onclick="setDrawMode(\${slideIndex}, 'draw')">✏️</button>
-                    <button class="draw-btn text" title="Текст" onclick="setDrawMode(\${slideIndex}, 'text')">🅰️</button>
-                    <button class="draw-btn clear" title="Очистить" onclick="clearDrawing(\${slideIndex})">🗑️</button>
-                    <button class="draw-btn save" title="Сохранить" onclick="saveDrawing(\${slideIndex}, this.parentElement.previousElementSibling)">💾</button>
-                `;
-                canvas.parentElement.appendChild(c);
-            }
-        }
-
-        window.setDrawMode = function(si, m) {
-            const canvas = document.querySelector(`#canvas-\${si}`);
-            if (!canvas) return;
-            const btns = canvas.parentElement.querySelectorAll('.draw-btn');
-            btns.forEach(b => b.classList.remove('active'));
-            if (m === 'draw') btns.classList.add('active');
-            else if (m === 'text') btns.classList.add('active');
-            
-            // Сохраняем режим в слайде, чтобы не сбрасывался при перерисовке
-            if (!vSlides[si].drawState) vSlides[si].drawState = {};
-            vSlides[si].drawState.mode = m;
-        };
-
-        window.clearDrawing = function(si) {
-            if(!confirm('Удалить все рисунки на фото?')) return;
-            const canvas = document.querySelector(`#canvas-\${si}`);
-            if (canvas) {
-                const ctx = canvas.getContext('2d');
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                vSlides[si].drawing = null;
-            }
-        };
-
-        window.saveDrawing = function(si, canvasEl) {
-            const canvas = canvasEl || document.querySelector(`#canvas-\${si}`);
-            if (!canvas) return;
-            const dataURL = canvas.toDataURL('image/jpeg', 0.8);
-            vSlides[si].drawing = dataURL;
-            // Перерисовываем, чтобы показать кнопки поверх
-            renderVisual(); 
-        };
-
-        function renderVisual() {
-            const box = document.getElementById('v-slides');
-            box.innerHTML = '';
-            vSlides.forEach((s, si) => {
-                const card = document.createElement('div');
-                card.className = 'card';
-                
-                // Маркеры (точки) для диагнозов
-                const markers = s.img ? s.findings.map((f, fi) =>
-                    (f.x !== null ? `<div class="marker" style="left:${f.x}%;top:${f.y}%;background:${COLORS[f.color]}">${fi + 1}</div>` : '')).join('') : '';
-                
-                const findings = s.findings.map((f, fi) => `
-                    <div class="finding">
-                        <div class="dot" style="background:${COLORS[f.color]}">${fi + 1}</div>
-                        <div class="col">
-                            <input type="text" placeholder="Диагноз: Хронический периодонтит 15 з"
-                                value="\${f.text.replace(/"/g, '&quot;')}"
-                                oninput="vSlides[${si}].findings[${fi}].text = this.value">
-                            <div style="display:flex; gap:6px; align-items:center;">
-                                <select onchange="vSlides[${si}].findings[${fi}].color = this.value" style="width:auto; font-size:13px;">
-                                    <option value="o" \${f.color === 'o' ? 'selected' : ''}>Оранжевый</option>
-                                    <option value="b" \${f.color === 'b' ? 'selected' : ''}>Синий</option>
-                                    <option value="g" \${f.color === 'g' ? 'selected' : ''}>Зелёный</option>
-                                </select>
-                                <button class="btn btn-mini \${f.x !== null ? 'btn-done' : 'btn-yellow'}"
-                                    onclick="startPick(${si}, ${fi})">\${f.x !== null ? '📍 Стоит' : '📍 На фото'}</button>
-                                <button class="btn btn-del" onclick="delFinding(${si}, ${fi})">×</button>
-                            </div>
-                        </div>
-                    </div>`).join('');
-
-                let photoBlock = '';
-                if (s.img) {
-                    photoBlock = `
-                        <div class="slide-title-label">\${s.title || ''}</div>
-                        <div class="photo-container">
-                            <img src="${s.img}" class="photo-img" id="img-${si}">
-                            <canvas class="photo-canvas" id="canvas-\${si}" width="100" height="100"></canvas>
-                            \${markers}
-                        </div>
-                        <div class="pick-hint \${pickTarget && pickTarget.slide === si ? 'active' : ''}">
-                            \${pickTarget && pickTarget.slide === si ? 'Кликните по фото — маркер №' + (pickTarget.fi + 1) : ''}
-                        </div>
-                        <div style="margin-top:10px;">\${s.findings.map((f, fi) =>
-                            `<div class="preview-item"><div class="dot" style="background:${COLORS[f.color]}">${fi + 1}</div><span>\${f.text || '—'}</span></div>`).join('')}</div>`;
-                }
-
-                card.innerHTML = `
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <b style="font-family:'Arial Narrow',sans-serif; text-transform:uppercase;">Слайд \${si + 1}</b>
-                        <button class="btn btn-del" onclick="delSlide(\${si})">Удалить</button>
-                    </div>
-                    <input type="text" placeholder="Подпись: Прикус справа / КТ..." value="\${s.title.replace(/"/g, '&quot;')}"
-                        oninput="vSlides[\${si}].title = this.value" style="margin-top:8px;">
-                    <input type="file" accept="image/*" style="margin-top:8px;" onchange="onSlidePhoto(this, \${si})">
-                    \${photoBlock}
-                    <div style="margin-top:8px;">\${findings}</div>
-                    <button class="btn btn-mini btn-yellow" onclick="addFinding(\${si})">+ Диагноз</button>`;
-                
-                box.appendChild(card);
-
-                // Инициализация канваса для этого слайда
-                if (s.img) {
-                    const canvas = document.getElementById(`canvas-\${si}`);
-                    const img = document.getElementById(`img-\${si}`);
-                    if (canvas && img) {
-                        // Ждем загрузки картинки для корректного размера канваса
-                        img.onload = () => {
-                            canvas.width = img.naturalWidth;
-                            canvas.height = img.naturalHeight;
-                            initDrawing(canvas, img, si);
-                            
-                            // Если есть сохраненный рисунок, восстанавливаем его сразу
-                            if (s.drawing) {
-                                const ctx = canvas.getContext('2d');
-                                const oldImg = new Image();
-                                oldImg.src = s.drawing;
-                                oldImg.onload = () => ctx.drawImage(oldImg, 0, 0, canvas.width, canvas.height);
-                            }
-                        };
-                        // Если картинка уже загружена браузером (из кэша)
-                        if (img.complete) {
-                             canvas.width = img.naturalWidth;
-                             canvas.height = img.naturalHeight;
-                             initDrawing(canvas, img, si);
-                             if (s.drawing) {
-                                const ctx = canvas.getContext('2d');
-                                const oldImg = new Image();
-                                oldImg.src = s.drawing;
-                                oldImg.onload = () => ctx.drawImage(oldImg, 0, 0, canvas.width, canvas.height);
-                             }
-                        }
-                    }
-                }
-            });
-        }
-
-        async function publishVisual() {
-            if (!requireConfig()) return;
-            const phone = normPhone(document.getElementById('v-phone').value);
-            const name = document.getElementById('v-name').value.trim() || 'Пациент';
-            const title = document.getElementById('v-title').value.trim() || 'План лечения';
-            if (!phone) { alert('Укажите телефон пациента'); return; }
-            if (vSlides.length === 0) { alert('Добавьте хотя бы один слайд'); return; }
-
-            document.getElementById('v-status').innerText = 'Отправляем...';
-
-            for (let si = 0; si < vSlides.length; si++) {
-                const s = vSlides[si];
-                if (!s.img) continue;
-
-                let finalImageData = s.img;
-                
-                // Если есть рисунок поверх фото, объединяем их
-                if (s.drawing) {
-                    finalImageData = s.drawing; // Это уже готовое изображение с рисунком
-                }
-
-                const blob = await (await fetch(finalImageData)).blob();
-                const fd = new FormData();
-                fd.append('chat_id', chatId);
-                fd.append('photo', blob, 'slide.jpg');
-                fd.append('caption', `#PLANPHOTO|${phone}|${si}`);
-                const r = await fetch(`https://api.telegram.org/bot\${token}/sendPhoto`, { method: 'POST', body: fd });
-                const d = await r.json();
-                if (!d.ok) { alert('Фото не ушло: ' + d.description); document.getElementById('v-status').innerText = ''; return; }
-            }
-
-            const plan = {
-                title: title, name: name,
-                slides: vSlides.map(s => ({
-                    title: s.title || '', hasPhoto: !!s.img,
-                    findings: s.findings.map(f => ({ c: f.color, t: f.text, x: f.x, y: f.y }))
-                }))
-            };
-            const r2 = await tg('sendMessage', { chat_id: chatId, text: `#PLAN ${phone} | ${name} | \${JSON.stringify(plan)}` });
-            if (!r2.ok) { alert('План не отправился: ' + r2.description); document.getElementById('v-status').innerText = ''; return; }
-
-            flash('v-status', '✓ План отправлен — пациент увидит его в приложении');
-        }
-
-        // ======== ТЕКСТОВЫЙ ПЛАН ========
-        function renderToothBlocks() {
-            const teeth = document.getElementById('t-teeth').value.split(',').map(t => t.trim()).filter(Boolean);
-            const box = document.getElementById('t-tooth-blocks');
-            box.innerHTML = '';
-            teeth.forEach(t => {
-                const div = document.createElement('div');
-                div.className = 'tooth-block';
-                div.innerHTML = `<b>Зуб \${t}</b>
-                    <label style="margin-top:6px;">Фото до</label><input type="file" accept="image/*" data-tooth="\${t}" data-type="photoBefore">
-                    <label>КТ до</label><input type="file" accept="image/*" data-tooth="\${t}" data-type="ctBefore">
-                    <label>Фото после</label><input type="file" accept="image/*" data-tooth="\${t}" data-type="photoAfter">
-                    <label>КТ после</label><input type="file" accept="image/*" data-tooth="\${t}" data-type="ctAfter">`;
-                box.appendChild(div);
-            });
-        }
-
-        async function sendTextPlan() {
-            if (!requireConfig()) return;
-            const phone = normPhone(document.getElementById('t-phone').value);
-            if (!phone) { alert('Укажите телефон пациента'); return; }
-
-            document.getElementById('t-status').innerText = 'Отправляем...';
-            const inputs = document.querySelectorAll('#t-tooth-blocks input[type=file]');
-            for (const inp of inputs) {
-                if (inp.files.length > 0) {
-                    const img = await compressImage(inp.files, 900, 0.7);
-                    if (img) {
-                        const blob = await (await fetch(img)).blob();
-                        const fd = new FormData();
-                        fd.append('chat_id', chatId);
-                        fd.append('photo', blob, 'tooth.jpg');
-                        fd.append('caption', `#PLANPHOTO|${phone}|${'tooth_' + inp.dataset.tooth + '_' + inp.dataset.type}`);
-                        await fetch(`https://api.telegram.org/bot\${token}/sendPhoto`, { method: 'POST', body: fd });
-                    }
-                }
-            }
-
-            const visit = {
-                id: Date.now(),
-                patientName: document.getElementById('t-name').value,
-                patientKey: phone,
-                date: document.getElementById('t-date').value || new Date().toISOString().split('T'),
-                title: document.getElementById('t-title').value || 'Осмотр',
-                teeth: document.getElementById('t-teeth').value,
-                items: document.getElementById('t-items').value,
-                desc: document.getElementById('t-desc').value,
-                total: document.getElementById('t-total').value,
-                status: 'in_progress'
-            };
-            const r = await tg('sendMessage', { chat_id: chatId, text: `#VISIT ${phone} | ${visit.patientName} | \${JSON.stringify(visit)}` });
-            if (!r.ok) { alert('Не отправилось: ' + r.description); document.getElementById('t-status').innerText = ''; return; }
-            flash('t-status', '✓ Визит отправлен');
-        }
-
-        // ======== УХОД ========
-        async function sendCare() {
-            if (!requireConfig()) return;
-            const phone = normPhone(document.getElementById('c-phone').value);
-            const title = document.getElementById('c-title').value.trim();
-            const text = document.getElementById('c-text').value.trim();
-            if (!phone || !text) { alert('Нужны телефон и текст рекомендации'); return; }
-            const doctor = localStorage.getItem('trendoc_session') || 'Trent';
-            const r = await tg('sendMessage', { chat_id: chatId, text: `#CARE ${phone} | ${title || 'Рекомендации'} | ${text} | ${doctor}` });
-            if (!r.ok) { alert('Не отправилось: ' + r.description); return; }
-            document.getElementById('c-phone').value = ''; document.getElementById('c-title').value = '';
-            document.getElementById('c-text').value = ''; document.getElementById('c-name').value = '';
-            flash('c-status', '✓ Рекомендация отправлена');
-        }
-
-        // ======== ДОСТУП ========
-        async function grantAccess() {
-            if (!requireConfig()) return;
-            const phone = normPhone(document.getElementById('a-phone').value);
-            const name = document.getElementById('a-name').value.trim();
-            if (!phone || !name) { alert('Заполните имя и телефон'); return; }
-            const code = String(Math.floor(100000 + Math.random() * 900000));
-            const r = await tg('sendMessage', { chat_id: chatId, text: `#ACCESS ${code} | ${phone} | \${name}` });
-            if (!r.ok) { alert('Не отправилось: ' + r.description); return; }
-            document.getElementById('a-result').innerHTML =
-                `Код пациента: <b style="font-size:20px; color:#B8860B;">\${code}</b><br>
-                 <span class="hint">Продиктуйте его или отправьте ссылку:</span><br>
-                 <button class="btn btn-mini btn-yellow" onclick="navigator.clipboard.writeText(location.href.split('#') + '#access=\${code}'); alert('Скопировано')">Скопировать ссылку-приглашение</button>`;
-        }
-
-        // ======== ЧАТ ========
-        async function sendChatReply() {
-            if (!requireConfig()) return;
-            const code = document.getElementById('ch-code').value.trim().toUpperCase();
-            const text = document.getElementById('ch-text').value.trim();
-            if (!code || !text) { alert('Нужны код сессии и текст'); return; }
-            const r = await tg('sendMessage', { chat_id: chatId, text: `#${code} ${text}` });
-            if (!r.ok) { alert('Не отправилось: ' + r.description); return; }
-            document.getElementById('ch-code').value = ''; document.getElementById('ch-text').value = '';
-            flash('ch-status', '✓ Ответ отправлен');
-        }
-    </script>
+// ======== ЗАПУСК ========
+setInterval(tgPoll, 6000);
+setInterval(pollSupabase, 8000);
+tgPoll();
+pollSupabase();
+</script>
 </body>
 </html>
