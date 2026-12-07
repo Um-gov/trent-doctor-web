@@ -42,10 +42,9 @@
         .hint { font-size:13px; font-style:italic; color:var(--light); margin-top:6px; }
 
         .slide-title-label { text-align:center; font-family:'Arial Narrow',sans-serif; font-weight:bold; letter-spacing:3px; text-transform:uppercase; color:#999; margin:10px 0 6px; }
-        .photo-wrap { position:relative; max-width:420px; margin:0 auto; border-radius:8px; overflow:hidden; }
+        .photo-wrap { position:relative; max-width:420px; margin:0 auto; border-radius:8px; overflow:hidden; cursor:crosshair; }
         .photo-wrap img { width:100%; display:block; }
-        .photo-wrap canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; z-index:4; }
-        .marker { position:absolute; width:28px; height:28px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; transform:translate(-50%,-50%); box-shadow:0 2px 6px rgba(0,0,0,.4); pointer-events:none; z-index:5; }
+        .marker { position:absolute; width:28px; height:28px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; transform:translate(-50%,-50%); box-shadow:0 2px 6px rgba(0,0,0,.4); pointer-events:none; }
         .pick-hint { text-align:center; font-size:13px; color:var(--light); font-style:italic; margin-top:6px; }
         .pick-hint.active { color:#C62828; font-weight:bold; }
         .finding { display:flex; gap:8px; align-items:flex-start; margin-top:8px; }
@@ -53,11 +52,6 @@
         .finding .col { flex:1; display:flex; flex-direction:column; gap:4px; }
         .preview-item { display:flex; gap:10px; align-items:flex-start; margin-bottom:6px; }
         .preview-item .dot { width:24px; height:24px; border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-family:sans-serif; flex-shrink:0; }
-
-        .tool-row { display:flex; gap:6px; justify-content:center; align-items:center; margin-top:8px; flex-wrap:wrap; }
-        .tool-btn { padding:8px 12px; border:1px solid var(--border); border-radius:6px; background:#F9F9F9; font-family:'Arial Narrow',sans-serif; font-size:13px; font-weight:bold; text-transform:uppercase; cursor:pointer; }
-        .tool-btn.active { background:var(--yellow); border-color:var(--text); }
-        .pen-select { width:auto; font-size:13px; padding:8px; }
 
         .tooth-block { background:#F9F9F9; border:1px solid var(--border); padding:10px; border-radius:6px; margin-top:8px; }
         .tooth-block b { font-family:'Arial Narrow',sans-serif; text-transform:uppercase; font-size:13px; }
@@ -197,7 +191,7 @@
             <label>Supabase anon key</label>
             <input type="text" id="s-key" placeholder="eyJhbGciOi...">
             <button class="btn" onclick="saveSettings()">Сохранить настройки</button>
-            <p class="hint">Telegram — дубль в чат клиники. Supabase — синхронизация с приложением пациента. Данные хранятся только в этом браузере.</p>
+            <p class="hint">Telegram — дублирует всё в чат клиники. Supabase — синхронизирует планы, визиты, уход и чат с приложением пациента. Данные хранятся только в этом браузере.</p>
         </div>
         <div class="card">
             <button class="btn btn-yellow" onclick="testConnection()">Проверить связь</button>
@@ -415,13 +409,21 @@
             });
         }
 
-        // ======== ВИЗУАЛЬНЫЙ ПЛАН: СТРЕЛКИ, РИСОВАНИЕ, МАРКЕРЫ ========
+        async function tgSendPhoto(dataUrl, caption) {
+            const blob = await (await fetch(dataUrl)).blob();
+            const fd = new FormData();
+            fd.append('chat_id', chatId);
+            fd.append('photo', blob, 'photo.jpg');
+            fd.append('caption', caption);
+            return fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: fd }).then(r => r.json());
+        }
+
+        // ======== ВИЗУАЛЬНЫЙ ПЛАН ========
         const COLORS = { o: '#FF9800', b: '#2196F3', g: '#4CAF50' };
-        const PEN_NAMES = { o: 'Оранжевый', b: 'Синий', g: 'Зелёный' };
         let vSlides = [];
         let pickTarget = null;
 
-        function addSlide() { vSlides.push({ title: '', img: '', tool: 'arrow', penColor: 'o', strokes: [], findings: [] }); renderVisual(); }
+        function addSlide() { vSlides.push({ title: '', img: '', findings: [] }); renderVisual(); }
         function addFinding(si) { vSlides[si].findings.push({ text: '', color: 'o', x: null, y: null, custom: false }); renderVisual(); }
         function delFinding(si, fi) { vSlides[si].findings.splice(fi, 1); renderVisual(); }
         function delSlide(si) { vSlides.splice(si, 1); renderVisual(); }
@@ -429,7 +431,16 @@
         function onSlidePhoto(input, si) {
             const file = input.files[0];
             if (!file) return;
-            compressImage(file).then(data => { vSlides[si].img = data; vSlides[si].strokes = []; renderVisual(); });
+            compressImage(file).then(data => { vSlides[si].img = data; renderVisual(); });
+        }
+
+        function onPhotoClick(event, si) {
+            if (!pickTarget || pickTarget.slide !== si) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            vSlides[si].findings[pickTarget.fi].x = Math.round((event.clientX - rect.left) / rect.width * 100);
+            vSlides[si].findings[pickTarget.fi].y = Math.round((event.clientY - rect.top) / rect.height * 100);
+            pickTarget = null;
+            renderVisual();
         }
 
         function startPick(si, fi) {
@@ -437,103 +448,25 @@
             renderVisual();
         }
 
-        function setTool(si, tool) { vSlides[si].tool = tool; renderVisual(); }
-        function setPen(si, color) { vSlides[si].penColor = color; renderVisual(); }
-        function undoStroke(si) { vSlides[si].strokes.pop(); renderVisual(); }
-        function clearStrokes(si) {
-            if (!vSlides[si].strokes.length) return;
-            if (!confirm('Удалить все стрелки и рисунки с этого фото?')) return;
-            vSlides[si].strokes = [];
+        function setDx(si, fi, value) {
+            if (value === '__custom__') {
+                vSlides[si].findings[fi].custom = true;
+                vSlides[si].findings[fi].text = '';
+            } else {
+                vSlides[si].findings[fi].custom = false;
+                vSlides[si].findings[fi].text = value;
+            }
             renderVisual();
         }
 
-        // Отрисовка штрихов на канвасе (координаты — доли 0..1 от размера фото)
-        function drawStrokes(ctx, cv, s, preview) {
-            ctx.clearRect(0, 0, cv.width, cv.height);
-            const all = s.strokes.concat(preview ? [preview] : []);
-            all.forEach(st => {
-                const col = COLORS[st.color] || '#E53935';
-                ctx.strokeStyle = col; ctx.fillStyle = col;
-                ctx.lineWidth = Math.max(3, cv.width / 180);
-                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-                if (st.type === 'free') {
-                    ctx.beginPath();
-                    st.pts.forEach((p, i) => i ? ctx.lineTo(p.x * cv.width, p.y * cv.height) : ctx.moveTo(p.x * cv.width, p.y * cv.height));
-                    if (st.pts.length === 1) { ctx.arc(st.pts[0].x * cv.width, st.pts[0].y * cv.height, ctx.lineWidth, 0, 7); ctx.fill(); }
-                    else ctx.stroke();
-                } else if (st.type === 'arrow') {
-                    const ax = st.a.x * cv.width, ay = st.a.y * cv.height;
-                    const bx = st.b.x * cv.width, by = st.b.y * cv.height;
-                    if (Math.hypot(bx - ax, by - ay) < 4) return;
-                    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-                    const ang = Math.atan2(by - ay, bx - ax), h = Math.max(12, cv.width / 35);
-                    ctx.beginPath();
-                    ctx.moveTo(bx, by);
-                    ctx.lineTo(bx - h * Math.cos(ang - 0.45), by - h * Math.sin(ang - 0.45));
-                    ctx.lineTo(bx - h * Math.cos(ang + 0.45), by - h * Math.sin(ang + 0.45));
-                    ctx.closePath(); ctx.fill();
-                }
-            });
-        }
+        function setCustomDx(si, fi, value) { vSlides[si].findings[fi].text = value; }
 
-        function attachDraw(cv, si) {
-            const s = vSlides[si];
-            let st = null;
-            const pos = e => {
-                const r = cv.getBoundingClientRect();
-                return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
-            };
-            cv.onpointerdown = e => {
-                // клик для постановки маркера диагноза
-                if (pickTarget && pickTarget.slide === si) {
-                    const p = pos(e);
-                    s.findings[pickTarget.fi].x = Math.round(p.x * 100);
-                    s.findings[pickTarget.fi].y = Math.round(p.y * 100);
-                    pickTarget = null;
-                    renderVisual();
-                    return;
-                }
-                const p = pos(e);
-                try { cv.setPointerCapture(e.pointerId); } catch (err) {}
-                st = s.tool === 'arrow'
-                    ? { type: 'arrow', color: s.penColor, a: p, b: p }
-                    : { type: 'free', color: s.penColor, pts: [p] };
-            };
-            cv.onpointermove = e => {
-                if (!st) return;
-                const p = pos(e);
-                if (st.type === 'arrow') st.b = p;
-                else st.pts.push(p);
-                drawStrokes(cv.getContext('2d'), cv, s, st);
-            };
-            const end = () => {
-                if (!st) return;
-                if (st.type === 'arrow' && Math.hypot(st.b.x - st.a.x, st.b.y - st.a.y) > 0.01) s.strokes.push(st);
-                else if (st.type === 'free') s.strokes.push(st);
-                st = null;
-                drawStrokes(cv.getContext('2d'), cv, s, null);
-            };
-            cv.onpointerup = end;
-            cv.onpointercancel = end;
-        }
-
-        // Объединяет фото + стрелки/рисунки в одну картинку для отправки
-        function bake(si) {
-            return new Promise(resolve => {
-                const s = vSlides[si];
-                if (!s.img) { resolve(null); return; }
-                const base = new Image();
-                base.onload = () => {
-                    const c = document.createElement('canvas');
-                    c.width = base.width; c.height = base.height;
-                    const ctx = c.getContext('2d');
-                    ctx.drawImage(base, 0, 0);
-                    drawStrokes(ctx, c, s, null);
-                    resolve(c.toDataURL('image/jpeg', 0.78));
-                };
-                base.onerror = () => resolve(s.img);
-                base.src = s.img;
-            });
+        function saveCustomDx(si, fi) {
+            const v = (vSlides[si].findings[fi].text || '').trim();
+            if (!v) return;
+            if (!DX.includes(v)) { DX.push(v); saveDx(); }
+            vSlides[si].findings[fi].custom = false;
+            renderVisual();
         }
 
         function renderVisual() {
@@ -551,7 +484,7 @@
                     const dxField = f.custom
                         ? `<div style="display:flex; gap:6px;">
                              <input type="text" placeholder="Свой диагноз" value="${(f.text || '').replace(/"/g, '&quot;')}"
-                                oninput="vSlides[${si}].findings[${fi}].text = this.value" style="flex:1;">
+                                oninput="setCustomDx(${si}, ${fi}, this.value)" style="flex:1;">
                              <button class="btn btn-mini btn-done" onclick="saveCustomDx(${si}, ${fi})">＋ В список</button>
                            </div>`
                         : `<select onchange="setDx(${si}, ${fi}, this.value)">
@@ -588,71 +521,16 @@
                     <input type="file" accept="image/*" style="margin-top:8px;" onchange="onSlidePhoto(this, ${si})">
                     ${s.img ? `
                         <div class="slide-title-label">${s.title || ''}</div>
-                        <div class="photo-wrap">
-                            <img src="${s.img}" id="img-${si}">
-                            <canvas id="cv-${si}"></canvas>
-                            ${markers}
-                        </div>
-                        <div class="tool-row">
-                            <button class="tool-btn ${s.tool === 'arrow' ? 'active' : ''}" onclick="setTool(${si}, 'arrow')">➤ Стрелка</button>
-                            <button class="tool-btn ${s.tool === 'free' ? 'active' : ''}" onclick="setTool(${si}, 'free')">✏️ Рисовать</button>
-                            <select class="pen-select" onchange="setPen(${si}, this.value)">
-                                <option value="o" ${s.penColor === 'o' ? 'selected' : ''}>Оранжевый</option>
-                                <option value="b" ${s.penColor === 'b' ? 'selected' : ''}>Синий</option>
-                                <option value="g" ${s.penColor === 'g' ? 'selected' : ''}>Зелёный</option>
-                            </select>
-                            <button class="tool-btn" onclick="undoStroke(${si})">↩ Отменить</button>
-                            <button class="tool-btn" onclick="clearStrokes(${si})">🗑 Очистить</button>
-                            <button class="tool-btn ${pickTarget && pickTarget.slide === si ? 'active' : ''}" onclick="cancelPick(${si})">📍 Маркер</button>
-                        </div>
+                        <div class="photo-wrap" onclick="onPhotoClick(event, ${si})"><img src="${s.img}">${markers}</div>
                         <div class="pick-hint ${pickTarget && pickTarget.slide === si ? 'active' : ''}">
-                            ${pickTarget && pickTarget.slide === si
-                                ? 'Коснитесь фото — маркер №' + (pickTarget.fi + 1)
-                                : (s.tool === 'arrow'
-                                    ? 'Тяните пальцем от места к зубу — получится стрелка'
-                                    : 'Ведите пальцем — рисуется линия')}
+                            ${pickTarget && pickTarget.slide === si ? 'Кликните по фото — маркер №' + (pickTarget.fi + 1) : ''}
                         </div>
                         <div style="margin-top:10px;">${s.findings.map((f, fi) =>
                             `<div class="preview-item"><div class="dot" style="background:${COLORS[f.color]}">${fi + 1}</div><span>${f.text || '—'}</span></div>`).join('')}</div>` : ''}
                     <div style="margin-top:8px;">${findings}</div>
                     <button class="btn btn-mini btn-yellow" onclick="addFinding(${si})">+ Диагноз</button>`;
                 box.appendChild(card);
-
-                if (s.img) {
-                    const img = document.getElementById('img-' + si);
-                    const cv = document.getElementById('cv-' + si);
-                    const setup = () => {
-                        cv.width = img.naturalWidth; cv.height = img.naturalHeight;
-                        drawStrokes(cv.getContext('2d'), cv, s, null);
-                        attachDraw(cv, si);
-                    };
-                    if (img.complete) setup(); else img.onload = setup;
-                }
             });
-        }
-
-        function cancelPick(si) {
-            if (pickTarget && pickTarget.slide === si) pickTarget = null;
-            renderVisual();
-        }
-
-        function setDx(si, fi, value) {
-            if (value === '__custom__') {
-                vSlides[si].findings[fi].custom = true;
-                vSlides[si].findings[fi].text = '';
-            } else {
-                vSlides[si].findings[fi].custom = false;
-                vSlides[si].findings[fi].text = value;
-            }
-            renderVisual();
-        }
-
-        function saveCustomDx(si, fi) {
-            const v = (vSlides[si].findings[fi].text || '').trim();
-            if (!v) return;
-            if (!DX.includes(v)) { DX.push(v); saveDx(); }
-            vSlides[si].findings[fi].custom = false;
-            renderVisual();
         }
 
         async function publishVisual() {
@@ -665,15 +543,12 @@
 
             document.getElementById('v-status').innerText = 'Отправляем...';
 
-            // Готовим слайды: запекаем стрелки в фото и загружаем в Supabase
+            // Готовим слайды: загружаем фото в Supabase (если подключён)
             const slides = [];
             for (let si = 0; si < vSlides.length; si++) {
                 const s = vSlides[si];
                 let photoUrl = null;
-                if (s.img) {
-                    const baked = await bake(si);
-                    photoUrl = await sbUploadPhoto(baked, phone + '_slide' + si + '_' + Date.now() + '.jpg');
-                }
+                if (s.img) photoUrl = await sbUploadPhoto(s.img, phone + '_slide' + si + '_' + Date.now() + '.jpg');
                 slides.push({
                     title: s.title || '', hasPhoto: !!s.img, photoUrl: photoUrl,
                     findings: s.findings.map(f => ({ c: f.color, t: f.text, x: f.x, y: f.y }))
@@ -685,18 +560,13 @@
             // 1) Supabase — приложение пациента заберёт отсюда
             const sbOk = await sbInsert('plan', phone, plan);
 
-            // 2) Telegram — дубль в чат клиники (фото уже со стрелками)
+            // 2) Telegram — дубль в чат клиники
             let tgOk = true;
             if (token && chatId) {
                 for (let si = 0; si < vSlides.length; si++) {
-                    if (!vSlides[si].img) continue;
-                    const baked = await bake(si);
-                    const blob = await (await fetch(baked)).blob();
-                    const fd = new FormData();
-                    fd.append('chat_id', chatId);
-                    fd.append('photo', blob, 'slide.jpg');
-                    fd.append('caption', `#PLANPHOTO|${phone}|${si}`);
-                    const d = await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, { method: 'POST', body: fd }).then(r => r.json());
+                    const s = vSlides[si];
+                    if (!s.img) continue;
+                    const d = await tgSendPhoto(s.img, `#PLANPHOTO|${phone}|${si}`);
                     if (!d.ok) { tgOk = false; break; }
                 }
                 if (tgOk) {
@@ -710,7 +580,7 @@
                 document.getElementById('v-status').innerText = '';
                 return;
             }
-            flash('v-status', '✓ План отправлен' + (sbOk ? ' — пациент увидит его в приложении' : '') + (tgOk ? ' + дубль в Telegram' : ''));
+            flash('v-status', '✓ План отправлен' + (sbOk ? ' — пациент увидит его в приложении' : '') + (tgOk && sbOk ? ' + в Telegram' : (tgOk ? ' — дубль в Telegram' : '')));
         }
 
         // ======== ТЕКСТОВЫЙ ПЛАН ========
@@ -766,6 +636,7 @@
             };
 
             const sbOk = await sbInsert('visit', phone, visit);
+
             if (token && chatId) {
                 await tg('sendMessage', { chat_id: chatId, text: `#VISIT ${phone} | ${visit.patientName} | ${JSON.stringify(visit)}` });
             }
