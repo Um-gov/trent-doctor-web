@@ -38,6 +38,8 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .tbtn.on{background:#111;color:#fff;border-color:#111}
 .sw{width:24px;height:24px;border-radius:50%;border:2px solid #d9cdae;display:inline-block;cursor:pointer;margin:0 3px;vertical-align:middle}
 .sw.on{box-shadow:0 0 0 3px #f2d06b}
+.pinfield{margin-top:10px}
+.pinfield label{margin:8px 0 5px}
 </style>
 </head>
 <body>
@@ -64,7 +66,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 </div>
 <button class="act" onclick="sendVisual()">Отправить план</button>
 <div id="v_status"></div>
-<p class="muted">Загрузите фото, ставьте нумерованные отметки (кружок с номером + список диагнозов под фото), рисуйте стрелки, кисть или маркер. План появится в приложении пациента через несколько секунд.</p>
+<p class="muted">Загрузите фото, выберите «Метка», коснитесь нужного места — появится кружок с номером, а под фото поле для диагноза. Также доступны стрелка, кисть, маркер и текст.</p>
 </div>
 </section>
 
@@ -247,16 +249,20 @@ function addSlide(){
   var sw=colors.map(function(c,i){return '<span class="sw'+(i===0?' on':'')+'" style="background:'+c[0]+'" title="'+c[1]+'" onclick="setColor('+idx+',this,\''+c[0]+'\')"></span>'}).join('');
   d.innerHTML='<label>Фото для слайда '+(idx+1)+'</label><input type="file" accept="image/*" onchange="loadSlide(this,'+idx+')">'+
     '<canvas style="display:none"></canvas>'+
-    '<div class="row" id="tools_'+idx+'" style="margin-top:8px">'+
-    '<button class="mini tbtn on" onclick="setMode('+idx+',this,\'pin\')">① Отметка</button>'+
+    '<div class="row" id="tools_'+idx+'" style="margin-top:8px;display:none">'+
+    '<button class="mini tbtn on" onclick="setMode('+idx+',this,\'pin\')">① Метка</button>'+
     '<button class="mini tbtn" onclick="setMode('+idx+',this,\'arrow\')">➤ Стрелка</button>'+
     '<button class="mini tbtn" onclick="setMode('+idx+',this,\'brush\')">✎ Кисть</button>'+
     '<button class="mini tbtn" onclick="setMode('+idx+',this,\'marker\')">🖍 Маркер</button>'+
     '<button class="mini tbtn" onclick="setMode('+idx+',this,\'text\')">Т Текст</button>'+
     '<span style="margin-left:6px">'+sw+'</span></div>'+
+    '<div class="pinfield" id="pinfield_'+idx+'" style="display:none">'+
+    '<label>Диагноз для отметки</label>'+
+    '<input id="pin_input_'+idx+'" placeholder="Например: Коронка металло-керамическая 15" oninput="updatePin('+idx+',this.value)">'+
+    '</div>'+
     '<div class="row"><button class="mini" onclick="undoSlide('+idx+')">↩ Отменить последнее</button> <button class="mini" onclick="delSlide('+idx+',this)">✕ Удалить слайд</button></div>';
   $('slides').appendChild(d);
-  slides.push({img:null,h:0,strokes:[],canvas:null,mode:'pin',color:'#e02020'});
+  slides.push({img:null,h:0,strokes:[],canvas:null,mode:'pin',color:'#e02020',lastPin:-1});
 }
 function clearSlides(){slides=[];$('slides').innerHTML='';}
 function delSlide(i,btn){slides[i]=null;btn.closest('.slide').remove();}
@@ -270,7 +276,8 @@ function loadSlide(inp,i){
       var max=1200, k=Math.min(1,max/img.width);
       cv.width=Math.round(img.width*k);
       cv.style.display='block';
-      slides[i]={img:img,h:Math.round(img.height*k),strokes:[],canvas:cv,mode:'pin',color:'#e02020'};
+      document.getElementById('tools_'+i).style.display='flex';
+      slides[i]={img:img,h:Math.round(img.height*k),strokes:[],canvas:cv,mode:'pin',color:'#e02020',lastPin:-1};
       redraw(cv,slides[i]);
       bindDraw(cv,i);
     };
@@ -304,11 +311,16 @@ function bindDraw(cv,i){
     if(s){
       if(s.mode==='pin'){
         if(p.y>s.h+2){start=null;moving=null;return}
-        var txt=prompt('Отметка №'+(s.strokes.filter(function(z){return z.t==='pin'}).length+1)+'. Что показать (диагноз, зона)?');
-        if(txt){
-          var n=s.strokes.filter(function(z){return z.t==='pin'}).length+1;
-          s.strokes.push({t:'pin',c:s.color,x:p.x,y:p.y,txt:txt,n:n});
-        }
+        var n=1;
+        s.strokes.forEach(function(z){ if(z.t==='pin') n++; });
+        s.strokes.push({t:'pin',c:s.color,x:p.x,y:p.y,txt:'',n:n});
+        s.lastPin=n;
+        var pf=document.getElementById('pinfield_'+i);
+        pf.style.display='block';
+        var inp=document.getElementById('pin_input_'+i);
+        inp.value='';
+        inp.placeholder='Диагноз для отметки №'+n;
+        inp.focus();
       }else if(s.mode==='arrow'){
         if(Math.hypot(p.x-start.x,p.y-start.y)>8) s.strokes.push({t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y});
       }else if(s.mode==='brush'||s.mode==='marker'){
@@ -322,6 +334,13 @@ function bindDraw(cv,i){
     }
     start=null; moving=null;
   };
+}
+function updatePin(i,val){
+  var s=slides[i]; if(!s)return;
+  for(var k=s.strokes.length-1;k>=0;k--){
+    if(s.strokes[k].t==='pin'&&s.strokes[k].n===s.lastPin){ s.strokes[k].txt=val; break; }
+  }
+  redraw(s.canvas,s);
 }
 function setMode(i,btn,m){
   var s=slides[i]; if(!s)return;
@@ -416,8 +435,16 @@ function redraw(cv,sl){
   }
 }
 function undoSlide(i){
-  if(!slides[i]||!slides[i].strokes.length)return;
-  slides[i].strokes.pop(); redraw(slides[i].canvas,slides[i]);
+  var s=slides[i]; if(!s||!s.strokes.length)return;
+  var was=s.strokes.pop();
+  if(was.t==='pin'){
+    s.lastPin=-1;
+    var pf=document.getElementById('pinfield_'+i);
+    if(pf)pf.style.display='none';
+    var inp=document.getElementById('pin_input_'+i);
+    if(inp)inp.value='';
+  }
+  redraw(s.canvas,s);
 }
 async function uploadPhoto(dataUrl,name){
   var c=sbCfg(); if(!c.url||!c.key)return null;
