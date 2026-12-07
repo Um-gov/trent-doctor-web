@@ -6,7 +6,7 @@
 <title>Trent Doctor</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Georgia,'Times New Roman',serif;background:#fbf6ec;color:#1a1a1a}
+body{font-family:'Times New Roman',serif;background:#fbf6ec;color:#1a1a1a}
 header{background:#111;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
 header h1{font-size:18px;letter-spacing:.5px}
 #conn{font-size:12px;font-style:italic;color:#cfc4a8}
@@ -572,7 +572,7 @@ function drawPin(ctx,s,w,h){
   ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(s.x,s.y);ctx.stroke();
   ctx.fillStyle=s.c;
   ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#fff';ctx.font='bold 18px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#fff';ctx.font='bold 18px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillText(s.n,cx,cy);
   ctx.textAlign='left';
 }
@@ -597,7 +597,7 @@ function drawStroke(ctx,s){
   }
   if(s.t==='text'){
     ctx.fillStyle=s.c||'#e02020';
-    ctx.font='bold 30px Georgia, serif';
+    ctx.font='bold 30px "Times New Roman", serif';
     ctx.textBaseline='middle';
     ctx.fillText(s.txt||'', s.x, s.y);
   }
@@ -620,9 +620,9 @@ function redraw(cv,sl){
       var yy=sl.h+10+i*36;
       ctx.fillStyle=p.c;
       ctx.beginPath();ctx.arc(26,yy+9,13,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#fff';ctx.font='bold 14px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='#fff';ctx.font='bold 14px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(p.n,26,yy+9);
-      ctx.fillStyle='#1a1a1a';ctx.font='15px Georgia, serif';ctx.textAlign='left';
+      ctx.fillStyle='#1a1a1a';ctx.font='15px "Times New Roman", serif';ctx.textAlign='left';
       var t=p.txt||'(без диагноза)';
       if(t.length>52)t=t.slice(0,52)+'…';
       ctx.fillText(t,48,yy+10);
