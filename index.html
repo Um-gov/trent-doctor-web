@@ -2,444 +2,318 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Trent Doctor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Trent — Пациент</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Georgia,'Times New Roman',serif;background:#fbf6ec;color:#1a1a1a}
-header{background:#111;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
-header h1{font-size:18px;letter-spacing:.5px}
-#conn{font-size:12px;font-style:italic;color:#cfc4a8}
-nav{display:flex;background:#fff;border-bottom:1px solid #e5dcc8;overflow-x:auto;padding:0 8px;position:sticky;top:0;z-index:5}
-nav button{padding:14px 10px;border:none;background:none;font-family:inherit;font-weight:bold;letter-spacing:.5px;color:#9a8f76;cursor:pointer;border-bottom:3px solid transparent;text-transform:uppercase;font-size:12px;white-space:nowrap}
-nav button.on{color:#111;border-bottom-color:#f2d06b}
-main{max-width:760px;margin:0 auto;padding:20px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Georgia,'Times New Roman',serif;background:#111;color:#1a1a1a;
+  display:flex;justify-content:center;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input{-webkit-user-select:text;user-select:text}
+#frame{width:100%;max-width:480px;min-height:100vh;background:#fbf6ec;display:flex;flex-direction:column;position:relative}
+
+/* ---------- ЭКРАН ВХОДА ---------- */
+#login{flex:1;display:flex;flex-direction:column;justify-content:center;padding:32px 28px;background:#111;min-height:100vh}
+.logo{width:84px;height:84px;border:1.5px solid #f2d06b;border-radius:50%;margin:0 auto 18px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:40px;color:#f2d06b;letter-spacing:2px;font-style:italic}
+#login h1{color:#fff;font-size:20px;letter-spacing:2px;text-align:center;font-weight:normal}
+#login .sub{color:#8a8272;font-size:12px;letter-spacing:3px;text-align:center;text-transform:uppercase;margin:6px 0 34px}
+label{display:block;font-size:10px;font-weight:bold;letter-spacing:2px;color:#cfc4a8;margin:16px 0 7px;text-transform:uppercase}
+#login input{width:100%;padding:15px 16px;border:1px solid #3a352a;border-radius:12px;font:inherit;font-size:17px;
+  background:#1c1a15;color:#fff;outline:none}
+#login input::placeholder{color:#5c554a}
+#login input:focus{border-color:#f2d06b}
+#login .act{width:100%;margin-top:26px;padding:16px;border:none;border-radius:12px;background:#f2d06b;color:#111;
+  font:inherit;font-weight:bold;letter-spacing:2px;cursor:pointer;text-transform:uppercase;font-size:14px}
+#login .status{margin-top:14px;font-size:13px;padding:10px 14px;border-radius:10px;background:#1e2b1e;color:#7ec98a;text-align:center}
+#login .status.err{background:#2e1a1a;color:#e08a8a}
+#login .foot{margin-top:auto;padding-top:30px;text-align:center}
+#login .foot a{color:#6b6353;font-size:12px;font-style:italic;text-decoration:none;border-bottom:1px dotted #4a4438;cursor:pointer}
+#more_login{margin-top:14px;display:none}
+#more_login input{margin-bottom:8px}
+#more_login button{width:100%;margin-top:8px;padding:13px;border:1px solid #3a352a;border-radius:10px;background:transparent;
+  color:#f2d06b;font:inherit;font-size:13px;cursor:pointer}
+
+/* ---------- ПРИЛОЖЕНИЕ ---------- */
+#app{flex:1;display:none;flex-direction:column;min-height:100vh}
+header{background:#111;color:#fff;padding:16px 20px;padding-top:calc(16px + env(safe-area-inset-top));
+  display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+header h1{font-size:17px;letter-spacing:1.5px;font-weight:normal}
+#who{font-size:11px;font-style:italic;color:#cfc4a8;text-align:right;max-width:45%}
+main{flex:1;padding:16px 16px 96px}
 section{display:none}
 section.on{display:block}
-.card{background:#fff;border:1px solid #eadfc6;border-radius:14px;padding:20px;margin-bottom:16px}
-h2{font-size:15px;letter-spacing:1px;margin-bottom:12px;text-transform:uppercase}
-label{display:block;font-size:11px;font-weight:bold;letter-spacing:1px;color:#6b6353;margin:12px 0 6px;text-transform:uppercase}
-input,textarea{width:100%;padding:12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5}
-textarea{min-height:90px;resize:vertical}
-button.act{width:100%;margin-top:14px;padding:14px;border:none;border-radius:10px;background:#111;color:#fff;font:inherit;font-weight:bold;letter-spacing:1px;cursor:pointer;text-transform:uppercase;font-size:13px}
-button.act.y{background:#f2d06b;color:#111}
-button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radius:6px;background:#fff;cursor:pointer;font-family:inherit;margin-top:8px}
-.status{margin-top:12px;font-size:14px;padding:10px;border-radius:8px;background:#eef7ee;color:#1c6b2f}
+.card{background:#fff;border:1px solid #eadfc6;border-radius:16px;padding:18px;margin-bottom:14px;
+  box-shadow:0 1px 3px rgba(0,0,0,.04)}
+h2{font-size:12px;letter-spacing:2px;margin-bottom:10px;text-transform:uppercase;color:#6b6353}
+.status{margin-top:12px;font-size:13px;padding:10px;border-radius:10px;background:#eef7ee;color:#1c6b2f}
 .status.err{background:#fdeeee;color:#a02020}
-.slide{border:1px dashed #cbbf9d;border-radius:10px;padding:12px;margin-top:12px;background:#fffdf6}
-.slide canvas{width:100%;border-radius:8px;touch-action:none;cursor:crosshair;display:block}
-.row{display:flex;gap:8px;flex-wrap:wrap}
-.msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:80%;font-size:14px;width:fit-content}
-.msg.doctor{background:#f2e6c2;margin-left:auto}
-.msg.patient{background:#ececec}
+.msg{padding:9px 14px;border-radius:16px;margin:6px 0;max-width:85%;font-size:14px;width:fit-content;word-break:break-word}
+.msg.patient{background:#f2d06b;margin-left:auto;border-bottom-right-radius:4px}
+.msg.doctor{background:#ececec;border-bottom-left-radius:4px}
 .muted{color:#8a8272;font-style:italic;font-size:13px;margin-top:8px}
-.codebox{font-size:34px;text-align:center;letter-spacing:8px;padding:16px;background:#111;color:#f2d06b;border-radius:10px;margin-top:10px}
-.chatbox{max-height:420px;overflow-y:auto;background:#faf6ec;border:1px solid #eadfc6;border-radius:10px;padding:10px;margin-top:10px}
+.planimg{width:100%;border-radius:12px;margin:10px 0;border:1px solid #eadfc6;display:block}
+.txt{white-space:pre-wrap;font-size:15px;line-height:1.55}
+#ch_list{max-height:52vh;overflow-y:auto}
+#ch_input{width:100%;padding:14px;border:1px solid #d9cdae;border-radius:12px;font:inherit;font-size:16px;background:#fdfbf5;margin-top:10px;outline:none}
+#ch_input:focus{border-color:#f2d06b}
+.act{width:100%;margin-top:12px;padding:15px;border:none;border-radius:12px;background:#111;color:#fff;
+  font:inherit;font-weight:bold;letter-spacing:1.5px;cursor:pointer;text-transform:uppercase;font-size:13px}
+.act.y{background:#f2d06b;color:#111}
+.act.danger{background:#a02020}
 
-.tbtn.on{background:#111;color:#fff;border-color:#111}
-.sw{width:24px;height:24px;border-radius:50%;border:2px solid #d9cdae;display:inline-block;cursor:pointer;margin:0 3px;vertical-align:middle}
-.sw.on{box-shadow:0 0 0 3px #f2d06b}
+/* нижняя панель вкладок */
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+  background:#fff;border-top:1px solid #e5dcc8;display:flex;z-index:10;
+  padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:10px 4px 12px;border:none;background:none;font-family:inherit;
+  color:#9a8f76;cursor:pointer;font-size:10px;letter-spacing:1px;text-transform:uppercase;
+  display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button .ic{font-size:20px;line-height:1}
+nav button.on{color:#111}
+nav button.on .ic{color:#f2b705}
+#upd{text-align:center}
 </style>
 </head>
 <body>
-<header><h1>Trent Doctor</h1><span id="conn"></span></header>
-<nav>
-<button data-t="visual" class="on">Визуальный план</button>
-<button data-t="text">Текстовый план</button>
-<button data-t="care">Уход</button>
-<button data-t="access">Доступ</button>
-<button data-t="chat">Чат</button>
-<button data-t="settings">Настройки</button>
-</nav>
+<div id="frame">
+
+<div id="login">
+<div class="logo">T</div>
+<h1>Trent Dental Boutique</h1>
+<div class="sub">Пациент</div>
+
+<label>Телефон (10 цифр)</label>
+<input id="in_phone" placeholder="9991234567" inputmode="numeric">
+<label>Код от клиники</label>
+<input id="in_code" placeholder="6 цифр" inputmode="numeric">
+<label>Как к вам обращаться</label>
+<input id="in_name" placeholder="Анна">
+
+<button class="act" onclick="login()">Войти</button>
+<div id="in_status"></div>
+
+<div class="foot">
+<a onclick="showMoreFromLogin()">Настройки подключения</a>
+<div id="more_login"></div>
+</div>
+</div>
+
+<div id="app">
+<header><h1>Trent</h1><span id="who"></span></header>
 <main>
 
-<section id="s-visual" class="on">
-<div class="card">
-<h2>Визуальный план лечения</h2>
-<label>Телефон пациента (10 цифр)</label>
-<input id="v_phone" placeholder="9991234567">
-<div id="slides"></div>
-<div class="row">
-<button class="mini" onclick="addSlide()">+ Добавить слайд</button>
-<button class="mini" onclick="clearSlides()">Очистить всё</button>
-</div>
-<button class="act" onclick="sendVisual()">Отправить план</button>
-<div id="v_status"></div>
-<p class="muted">Загрузите фото, рисуйте стрелки прямо на нём мышью или пальцем, затем отправьте. План появится в приложении пациента через несколько секунд.</p>
-</div>
-</section>
-
-<section id="s-text">
-<div class="card">
-<h2>Текстовый план лечения</h2>
-<label>Телефон пациента</label>
-<input id="t_phone" placeholder="9991234567">
-<label>План (можно многострочно)</label>
-<textarea id="t_text" placeholder="1. Имплантация 36...&#10;2. ..."></textarea>
-<button class="act" onclick="sendText()">Отправить план</button>
-<div id="t_status"></div>
-</div>
-</section>
-
-<section id="s-care">
+<section id="s-plan" class="on">
 <div class="card">
 <h2>Рекомендации по уходу</h2>
-<label>Телефон пациента</label>
-<input id="c_phone" placeholder="9991234567">
-<label>Рекомендации</label>
-<textarea id="c_text" placeholder="Первые 24 часа не полоскать..."></textarea>
-<button class="act" onclick="sendCare()">Отправить рекомендации</button>
-<div id="c_status"></div>
+<div id="p_care"><p class="muted">Пока пусто</p></div>
 </div>
-</section>
-
-<section id="s-access">
 <div class="card">
-<h2>Доступ пациента</h2>
-<label>Телефон пациента</label>
-<input id="a_phone" placeholder="9991234567">
-<label>Имя пациента</label>
-<input id="a_name" placeholder="Анна">
-<button class="act y" onclick="issueCode()">Выдать код</button>
-<div id="a_status"></div>
-<div id="a_code"></div>
-<p class="muted">Код сохраняется в базу и действует, пока вы не выдадите новый. Сообщите код пациенту лично.</p>
+<h2>План лечения (текст)</h2>
+<div id="p_text"><p class="muted">Пока пусто</p></div>
 </div>
+<div class="card">
+<h2>Визуальный план</h2>
+<div id="p_visual"><p class="muted">Пока пусто</p></div>
+</div>
+<p class="muted" id="upd">Обновляю...</p>
 </section>
 
 <section id="s-chat">
 <div class="card">
-<h2>Чат с пациентом</h2>
-<label>Телефон пациента</label>
-<input id="ch_phone" placeholder="9991234567">
-<div class="row"><button class="mini" onclick="refreshChat(true)">Обновить</button></div>
-<div id="ch_list" class="chatbox"><p class="muted">Сообщений нет</p></div>
-<label>Сообщение</label>
-<input id="ch_input" placeholder="Текст сообщения">
+<h2>Чат с клиникой</h2>
+<div id="ch_list"><p class="muted">Загрузка...</p></div>
+</div>
+<input id="ch_input" placeholder="Сообщение клинике...">
 <button class="act" onclick="sendChat()">Отправить</button>
 <div id="ch_status"></div>
-</div>
 </section>
 
-<section id="s-settings">
+<section id="s-more">
 <div class="card">
 <h2>Настройки подключения</h2>
 <div id="conn_state" class="status">Не проверялось</div>
-<label>Bot token (от @BotFather)</label>
-<input id="set_token">
-<label>Chat ID (личка или группа клиники)</label>
-<input id="set_chat">
 <label>Supabase Project URL</label>
-<input id="set_url" placeholder="https://xxxx.supabase.co">
+<input id="set_url" placeholder="https://xxxx.supabase.co" style="width:100%;padding:14px;border:1px solid #d9cdae;border-radius:12px;font:inherit;background:#fdfbf5">
 <label>Supabase anon key</label>
-<input id="set_key" placeholder="eyJ... или sb_publishable_...">
-<button class="act" onclick="saveSettings()">Сохранить настройки</button>
+<input id="set_key" placeholder="eyJ..." style="width:100%;padding:14px;border:1px solid #d9cdae;border-radius:12px;font:inherit;background:#fdfbf5">
+<button class="act" onclick="saveSettings()">Сохранить</button>
 <button class="act y" onclick="testConn()">Проверить связь</button>
-<p class="muted">Telegram — дубль в чат клиники. Supabase — синхронизация с приложением пациента. Данные хранятся только в этом браузере.</p>
+</div>
+<div class="card">
+<button class="act danger" onclick="logout()">Выйти</button>
 </div>
 </section>
 
 </main>
+<nav>
+<button data-t="plan" class="on"><span class="ic">☰</span>План</button>
+<button data-t="chat"><span class="ic">✉</span>Чат</button>
+<button data-t="more"><span class="ic">⚙</span>Ещё</button>
+</nav>
+</div>
+
+</div>
+
 <script>
-var LSK={token:'trent_tg_token',chat:'trent_tg_chat',url:'trent_sb_url',key:'trent_sb_key'};
+var LSK={url:'trent_sb_url',key:'trent_sb_key',phone:'trent_patient_phone',name:'trent_patient_name'};
 function $(id){return document.getElementById(id)}
 function digits(p){return (p||'').replace(/\D/g,'').slice(-10)}
 function sbCfg(){return {url:(localStorage.getItem(LSK.url)||'').trim().replace(/\/+$/,''), key:(localStorage.getItem(LSK.key)||'').trim()}}
-function tgCfg(){return {token:(localStorage.getItem(LSK.token)||'').trim(), chat:(localStorage.getItem(LSK.chat)||'').trim()}}
-
-function sbHeaders(key){return {'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json'}}
-
-async function sbInsert(row){
-  var c=sbCfg(); if(!c.url||!c.key||c.url.indexOf('xxxx')>=0) return {ok:false,err:'нет настроек Supabase'};
-  try{
-    var res=await fetch(c.url+'/rest/v1/trent_data',{method:'POST',headers:sbHeaders(c.key),'Prefer':'return=minimal',body:JSON.stringify(row)});
-    if(res.ok) return {ok:true};
-    var t=await res.text(); return {ok:false,err:res.status+' '+t.slice(0,200)};
-  }catch(e){return {ok:false,err:'сеть: '+e.message}}
-}
+function sbHeaders(){var c=sbCfg();return {'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'application/json'}}
 
 async function sbQuery(params){
-  var c=sbCfg(); if(!c.url||!c.key) return null;
+  var c=sbCfg(); if(!c.url||!c.key||c.url.indexOf('xxxx')>=0) return null;
   try{
     var res=await fetch(c.url+'/rest/v1/trent_data?'+params,{headers:{'apikey':c.key,'Authorization':'Bearer '+c.key}});
     if(!res.ok) return null;
     return await res.json();
   }catch(e){return null}
 }
-
-async function tgSend(text){
-  var c=tgCfg(); if(!c.token||!c.chat) return;
+async function sbInsert(row){
+  var c=sbCfg(); if(!c.url||!c.key) return {ok:false,err:'нет настроек'};
   try{
-    await fetch('https://api.telegram.org/bot'+c.token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:c.chat,text:text})});
-  }catch(e){}
+    var res=await fetch(c.url+'/rest/v1/trent_data',{method:'POST',headers:sbHeaders(),'Prefer':'return=minimal',body:JSON.stringify(row)});
+    if(res.ok) return {ok:true};
+    return {ok:false,err:res.status};
+  }catch(e){return {ok:false,err:'сеть'}}
+}
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+/* вход */
+async function login(){
+  var p=digits($('in_phone').value), code=$('in_code').value.trim(), n=$('in_name').value.trim();
+  var s=$('in_status');
+  if(p.length!==10||!code){s.className='status err';s.textContent='Введите телефон (10 цифр) и код';return}
+  s.className='status'; s.textContent='Проверяю код...';
+  var rows=await sbQuery('phone=eq.'+p+'&kind=eq.access&order=created_at.desc&limit=1');
+  if(!rows){s.className='status err';s.textContent='Нет связи с базой. Проверьте настройки подключения (ссылка внизу)';return}
+  var ok=rows.length&&rows[0].payload&&String(rows[0].payload.code)===code;
+  if(!ok){s.className='status err';s.textContent='Неверный код. Запросите новый у клиники.';return}
+  localStorage.setItem(LSK.phone,p);
+  localStorage.setItem(LSK.name,n||'Пациент');
+  enterApp(n||'Пациент');
+  refreshAll(); startPolling();
+}
+function enterApp(n){
+  $('login').style.display='none'; $('app').style.display='flex';
+  $('who').textContent=n;
 }
 
-/* tabs */
-document.querySelectorAll('nav button').forEach(function(b){
+/* вкладки */
+document.querySelectorAll('#app nav button').forEach(function(b){
   b.onclick=function(){
-    document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});
-    document.querySelectorAll('main section').forEach(function(x){x.classList.remove('on')});
+    document.querySelectorAll('#app nav button').forEach(function(x){x.classList.remove('on')});
+    document.querySelectorAll('#app section').forEach(function(x){x.classList.remove('on')});
     b.classList.add('on'); $('s-'+b.dataset.t).classList.add('on');
-    if(b.dataset.t==='chat') refreshChat(false);
+    window.scrollTo(0,0);
+    if(b.dataset.t==='chat') refreshChat();
   };
 });
 
-/* settings */
+/* план */
+var lastIds={};
+async function refreshAll(){
+  var p=localStorage.getItem(LSK.phone); if(!p)return;
+  var rows=await sbQuery('phone=eq.'+p+'&kind=in.(plan,plan_text,care)&order=created_at.desc&limit=30');
+  var u=$('upd');
+  if(!rows){u.textContent='Нет связи с базой — проверьте настройки на вкладке «Ещё»';return}
+  u.textContent='Обновлено: '+new Date().toLocaleTimeString('ru-RU');
+  var byKind={plan:null,plan_text:null,care:null};
+  rows.forEach(function(r){ if(!byKind[r.kind]) byKind[r.kind]=r; });
+  function render(elId,row,fn){
+    var el=$(elId);
+    if(!row){el.innerHTML='<p class="muted">Пока пусто</p>';return}
+    if(lastIds[elId]===row.id)return;
+    lastIds[elId]=row.id;
+    el.innerHTML=fn(row.payload||{});
+  }
+  render('p_care',byKind.care,function(pl){return '<div class="txt">'+escapeHtml(pl.text||'')+'</div>'});
+  render('p_text',byKind.plan_text,function(pl){return '<div class="txt">'+escapeHtml(pl.text||'')+'</div>'});
+  render('p_visual',byKind.plan,function(pl){
+    var h='';
+    (pl.slides||[]).forEach(function(s){h+='<img class="planimg" src="'+s.src+'">'});
+    return h||'<p class="muted">Пусто</p>';
+  });
+}
+
+/* чат */
+async function refreshChat(){
+  var p=localStorage.getItem(LSK.phone); if(!p)return;
+  var rows=await sbQuery('phone=eq.'+p+'&kind=eq.chat&order=created_at.asc&limit=100');
+  var el=$('ch_list');
+  if(!rows){el.innerHTML='<p class="muted">Нет связи с базой</p>';return}
+  if(!rows.length){el.innerHTML='<p class="muted">Сообщений нет. Напишите первым!</p>';return}
+  var h='';
+  rows.forEach(function(r){
+    var m=r.payload||{};
+    h+='<div class="msg '+(m.from==='patient'?'patient':'doctor')+'">'+escapeHtml(m.text||'')+'<br><small style="color:#999">'+(m.from==='patient'?'Вы':'Клиника')+' · '+new Date(r.created_at).toLocaleString('ru-RU')+'</small></div>';
+  });
+  el.innerHTML=h; el.scrollTop=el.scrollHeight;
+}
+async function sendChat(){
+  var p=localStorage.getItem(LSK.phone), t=$('ch_input').value.trim(), s=$('ch_status');
+  if(!t){s.className='status err';s.textContent='Введите сообщение';return}
+  var r=await sbInsert({kind:'chat',phone:p,payload:{from:'patient',text:t,ts:Date.now()}});
+  if(r.ok){$('ch_input').value='';s.className='status';s.textContent='✓ Отправлено';refreshChat();}
+  else{s.className='status err';s.textContent='✗ Ошибка отправки ('+r.err+')';}
+}
+
+/* настройки */
 function fillSettings(){
-  $('set_token').value=localStorage.getItem(LSK.token)||'';
-  $('set_chat').value=localStorage.getItem(LSK.chat)||'';
-  $('set_url').value=localStorage.getItem(LSK.url)||'';
-  $('set_key').value=localStorage.getItem(LSK.key)||'';
+  var c=sbCfg();
+  $('set_url').value=c.url; $('set_key').value=c.key;
+}
+async function testConn(){
+  var c=sbCfg(), s=$('conn_state');
+  if(!c.url||!c.key){s.className='status err';s.textContent='Заполните URL и ключ';return}
+  try{
+    var res=await fetch(c.url+'/rest/v1/trent_data?select=id&limit=1',{headers:{'apikey':c.key,'Authorization':'Bearer '+c.key}});
+    if(res.ok){s.className='status';s.textContent='✓ Supabase: таблица доступна'}
+    else{s.className='status err';s.textContent='✗ Ошибка '+res.status+' (проверьте ключ)'}
+  }catch(e){s.className='status err';s.textContent='✗ Нет сети'}
 }
 function saveSettings(){
-  localStorage.setItem(LSK.token,$('set_token').value.trim());
-  localStorage.setItem(LSK.chat,$('set_chat').value.trim());
   localStorage.setItem(LSK.url,$('set_url').value.trim().replace(/\/+$/,''));
   localStorage.setItem(LSK.key,$('set_key').value.trim());
   testConn();
 }
-async function testConn(){
-  var s=$('conn_state');
-  var t=tgCfg(), u=sbCfg(); var out=[];
-  if(t.token&&t.chat){
-    try{
-      var r=await fetch('https://api.telegram.org/bot'+t.token+'/getMe');
-      var j=await r.json();
-      out.push((j.ok?'✓ Telegram: бот @'+j.result.username+' доступен':'✗ Telegram: токен отклонён'));
-    }catch(e){out.push('✗ Telegram: сеть недоступна')}
-  } else out.push('• Telegram: не заполнен');
-  if(u.url&&u.key&&u.url.indexOf('xxxx')<0){
-    try{
-      var r2=await fetch(u.url+'/rest/v1/trent_data?select=id&limit=1',{headers:{'apikey':u.key,'Authorization':'Bearer '+u.key}});
-      if(r2.ok) out.push('✓ Supabase: таблица доступна');
-      else if(r2.status===401) out.push('✗ Supabase: ошибка 401 (ключ не принят)');
-      else if(r2.status===42501) out.push('✗ Supabase: нет прав (выполните grant)');
-      else out.push('✗ Supabase: ошибка '+r2.status);
-    }catch(e){out.push('✗ Supabase: сеть недоступна')}
-  } else out.push('• Supabase: не заполнен');
-  s.innerHTML=out.join('<br>');
-  s.className='status'+(out.some(function(x){return x.indexOf('✗')===0})?' err':'');
-  $('conn').textContent=(out.some(function(x){return x.indexOf('✓')===0}))?'онлайн':'офлайн';
+function logout(){
+  localStorage.removeItem(LSK.phone); localStorage.removeItem(LSK.name);
+  location.reload();
 }
-
-/* доступ */
-async function issueCode(){
-  var p=digits($('a_phone').value), n=$('a_name').value.trim();
-  var s=$('a_status');
-  if(p.length!==10){s.className='status err';s.textContent='Введите телефон: 10 цифр';return}
-  var code=String(Math.floor(100000+Math.random()*900000));
-  var r=await sbInsert({kind:'access',phone:p,payload:{code:code,name:n}});
-  if(r.ok){
-    s.className='status';s.textContent='✓ Код сохранён в базу. Также продублирован в Telegram.';
-    $('a_code').innerHTML='<div class="codebox">'+code+'</div>';
-    tgSend('Код доступа для +7 ('+p.slice(0,3)+') '+p.slice(3,6)+'-'+p.slice(6,10)+' ('+n+'): '+code);
-  }else{
-    s.className='status err';s.textContent='✗ Не удалось сохранить код: '+r.err;
-    $('a_code').innerHTML='';
-  }
+function showMoreFromLogin(){
+  var el=$('more_login');
+  if(el.style.display==='none'||!el.style.display){
+    el.style.display='block';
+    el.innerHTML='<input id="m_url" placeholder="https://xxxx.supabase.co" style="width:100%;padding:13px;border:1px solid #3a352a;border-radius:10px;font:inherit;background:#1c1a15;color:#fff"><input id="m_key" placeholder="eyJ..." style="width:100%;padding:13px;border:1px solid #3a352a;border-radius:10px;font:inherit;background:#1c1a15;color:#fff"><button onclick="saveFromLogin()">Сохранить и проверить</button><div id="m_status"></div>';
+    var c=sbCfg(); $('m_url').value=c.url; $('m_key').value=c.key;
+  } else el.style.display='none';
 }
-
-/* визуальный план */
-var slides=[];
-function addSlide(){
-  var idx=slides.length;
-  var d=document.createElement('div'); d.className='slide'; d.dataset.idx=idx;
-  var colors=[['#e02020','Красный'],['#f2b705','Жёлтый'],['#1c6b2f','Зелёный'],['#111111','Чёрный'],['#ffffff','Белый']];
-  var sw=colors.map(function(c,i){return '<span class="sw'+(i===0?' on':'')+'" style="background:'+c[0]+'" title="'+c[1]+'" onclick="setColor('+idx+',this,\''+c[0]+'\')"></span>'}).join('');
-  d.innerHTML='<label>Фото для слайда '+(idx+1)+'</label><input type="file" accept="image/*" onchange="loadSlide(this,'+idx+')">'+
-    '<canvas style="display:none"></canvas>'+
-    '<div class="row" id="tools_'+idx+'" style="margin-top:8px">'+
-    '<button class="mini tbtn on" onclick="setMode('+idx+',this,\'arrow\')">➤ Стрелка</button>'+
-    '<button class="mini tbtn" onclick="setMode('+idx+',this,\'brush\')">✎ Кисть</button>'+
-    '<button class="mini tbtn" onclick="setMode('+idx+',this,\'text\')">Т Текст</button>'+
-    '<span style="margin-left:6px">'+sw+'</span></div>'+
-    '<div class="row"><button class="mini" onclick="undoSlide('+idx+')">↩ Отменить последнее</button> <button class="mini" onclick="delSlide('+idx+',this)">✕ Удалить слайд</button></div>';
-  $('slides').appendChild(d);
-  slides.push({img:null,strokes:[],canvas:null,mode:'arrow',color:'#e02020'});
-}
-function clearSlides(){slides=[];$('slides').innerHTML='';}
-function delSlide(i,btn){slides[i]=null;btn.closest('.slide').remove();}
-function loadSlide(inp,i){
-  var f=inp.files[0]; if(!f)return;
-  var rd=new FileReader();
-  rd.onload=function(e){
-    var img=new Image();
-    img.onload=function(){
-      var cv=inp.closest('.slide').querySelector('canvas');
-      var max=1200, k=Math.min(1,max/img.width);
-      cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k);
-      cv.style.display='block';
-      var ctx=cv.getContext('2d');
-      ctx.drawImage(img,0,0,cv.width,cv.height);
-      slides[i]={img:img,strokes:[],canvas:cv,mode:'arrow',color:'#e02020'};
-      bindDraw(cv,i);
-    };
-    img.src=e.target.result;
-  };
-  rd.readAsDataURL(f);
-}
-function bindDraw(cv,i){
-  var start=null, moving=null;
-  cv.onpointerdown=function(e){
-    if(cv.setPointerCapture)try{cv.setPointerCapture(e.pointerId)}catch(x){}
-    start=pos(e,cv); moving=null;
-  };
-  cv.onpointermove=function(e){
-    if(!start)return;
-    var p=pos(e,cv), s=slides[i];
-    if(!s)return;
-    if(s.mode==='arrow'){
-      s.preview={t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y};
-      redraw(cv,s);
-    }else if(s.mode==='brush'){
-      if(!moving) moving=[start.x,start.y];
-      moving.push(p.x,p.y);
-      s.preview={t:'brush',c:s.color,pts:moving};
-      redraw(cv,s);
-    }
-  };
-  cv.onpointerup=function(e){
-    if(!start)return;
-    var p=pos(e,cv), s=slides[i];
-    if(s){
-      if(s.mode==='arrow'){
-        if(Math.hypot(p.x-start.x,p.y-start.y)>8) s.strokes.push({t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y});
-      }else if(s.mode==='brush'){
-        if(moving&&moving.length>=4) s.strokes.push({t:'brush',c:s.color,pts:moving});
-      }else if(s.mode==='text'){
-        var txt=prompt('Текст для отметки на фото:');
-        if(txt) s.strokes.push({t:'text',c:s.color,x:p.x,y:p.y,txt:txt});
-      }
-      s.preview=null; redraw(cv,s);
-    }
-    start=null; moving=null;
-  };
-}
-function setMode(i,btn,m){
-  var s=slides[i]; if(!s)return;
-  s.mode=m; s.preview=null;
-  var row=document.getElementById('tools_'+i);
-  if(row){row.querySelectorAll('.tbtn').forEach(function(b){b.classList.remove('on')}); btn.classList.add('on');}
-  if(s.canvas&&s.img) redraw(s.canvas,s);
-}
-function setColor(i,btn,c){
-  var s=slides[i]; if(!s)return;
-  s.color=c;
-  var row=document.getElementById('tools_'+i);
-  if(row){row.querySelectorAll('.sw').forEach(function(b){b.classList.remove('on')}); btn.classList.add('on');}
-}
-function pos(e,cv){
-  var r=cv.getBoundingClientRect();
-  return {x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height};
-}
-function drawArrow(ctx,x1,y1,x2,y2,c){
-  var ang=Math.atan2(y2-y1,x2-x1),h=16;
-  var col=c||'#e02020';
-  ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=5; ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(x2,y2);
-  ctx.lineTo(x2-h*Math.cos(ang-0.45),y2-h*Math.sin(ang-0.45));
-  ctx.lineTo(x2-h*Math.cos(ang+0.45),y2-h*Math.sin(ang+0.45));
-  ctx.closePath();ctx.fill();
-}
-function drawStroke(ctx,s){
-  if(!s)return;
-  if(Object.prototype.toString.call(s)==='[object Array]'){drawArrow(ctx,s[0],s[1],s[2],s[3],'#e02020');return}
-  if(s.t==='arrow'){drawArrow(ctx,s.x1,s.y1,s.x2,s.y2,s.c);return}
-  if(s.t==='brush'){
-    ctx.strokeStyle=s.c||'#e02020'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round';
-    ctx.beginPath();
-    for(var k=0;k<s.pts.length;k+=2){ if(k===0)ctx.moveTo(s.pts[0],s.pts[1]); else ctx.lineTo(s.pts[k],s.pts[k+1]); }
-    ctx.stroke(); return;
-  }
-  if(s.t==='text'){
-    ctx.fillStyle=s.c||'#e02020';
-    ctx.font='bold 30px Georgia, serif';
-    ctx.textBaseline='middle';
-    ctx.fillText(s.txt||'', s.x, s.y);
-  }
-}
-function redraw(cv,sl){
-  var ctx=cv.getContext('2d');
-  ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.drawImage(sl.img,0,0,cv.width,cv.height);
-  sl.strokes.forEach(function(s){drawStroke(ctx,s)});
-  if(sl.preview) drawStroke(ctx,sl.preview);
-}
-function undoSlide(i){
-  if(!slides[i]||!slides[i].strokes.length)return;
-  slides[i].strokes.pop(); redraw(slides[i].canvas,slides[i]);
-}
-async function uploadPhoto(dataUrl,name){
-  var c=sbCfg(); if(!c.url||!c.key)return null;
+async function saveFromLogin(){
+  localStorage.setItem(LSK.url,$('m_url').value.trim().replace(/\/+$/,''));
+  localStorage.setItem(LSK.key,$('m_key').value.trim());
+  var c=sbCfg(), s=$('m_status');
   try{
-    var blob=await (await fetch(dataUrl)).blob();
-    var res=await fetch(c.url+'/storage/v1/object/photos/'+name,{method:'POST',headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'image/jpeg'},body:blob});
-    if(res.ok) return c.url+'/storage/v1/object/public/photos/'+name;
-  }catch(e){}
-  return null;
-}
-async function sendVisual(){
-  var p=digits($('v_phone').value), s=$('v_status');
-  if(p.length!==10){s.className='status err';s.textContent='Введите телефон: 10 цифр';return}
-  var active=slides.filter(Boolean).filter(function(x){return x.img});
-  if(!active.length){s.className='status err';s.textContent='Добавьте хотя бы один слайд с фото';return}
-  s.className='status'; s.textContent='Отправляю...';
-  var out=[];
-  for(var i=0;i<active.length;i++){
-    var data=active[i].canvas.toDataURL('image/jpeg',0.75);
-    var up=await uploadPhoto(data,'plan-'+p+'-'+Date.now()+'-'+i+'.jpg');
-    out.push({src:up||data});
-  }
-  var r=await sbInsert({kind:'plan',phone:p,payload:{slides:out}});
-  if(r.ok){
-    s.textContent='✓ План отправлен ('+out.length+' слайдов). У пациента появится через несколько секунд.';
-    tgSend('Визуальный план лечения для +7 '+p+' отправлен в приложение пациента ('+out.length+' слайдов).');
-  }else{s.className='status err';s.textContent='✗ Ошибка отправки: '+r.err;}
+    var res=await fetch(c.url+'/rest/v1/trent_data?select=id&limit=1',{headers:{'apikey':c.key,'Authorization':'Bearer '+c.key}});
+    if(res.ok){s.className='status';s.textContent='✓ Подключено. Теперь введите телефон и код.'}
+    else{s.className='status err';s.textContent='✗ Ошибка '+res.status}
+  }catch(e){s.className='status err';s.textContent='✗ Нет сети'}
 }
 
-/* текстовый план и уход */
-async function sendText(){
-  var p=digits($('t_phone').value), t=$('t_text').value.trim(), s=$('t_status');
-  if(p.length!==10||!t){s.className='status err';s.textContent='Заполните телефон и текст';return}
-  var r=await sbInsert({kind:'plan_text',phone:p,payload:{text:t}});
-  if(r.ok){s.className='status';s.textContent='✓ Отправлено. У пациента появится через несколько секунд.';$('t_text').value='';tgSend('Текстовый план лечения для +7 '+p+' отправлен в приложение пациента.');}
-  else{s.className='status err';s.textContent='✗ Ошибка: '+r.err;}
-}
-async function sendCare(){
-  var p=digits($('c_phone').value), t=$('c_text').value.trim(), s=$('c_status');
-  if(p.length!==10||!t){s.className='status err';s.textContent='Заполните телефон и текст';return}
-  var r=await sbInsert({kind:'care',phone:p,payload:{text:t}});
-  if(r.ok){s.className='status';s.textContent='✓ Отправлено. У пациента появится через несколько секунд.';$('c_text').value='';tgSend('Рекомендации по уходу для +7 '+p+' отправлены в приложение пациента.');}
-  else{s.className='status err';s.textContent='✗ Ошибка: '+r.err;}
+/* polling */
+function startPolling(){
+  setInterval(function(){refreshAll(); if(document.querySelector('#s-chat.on'))refreshChat();},8000);
 }
 
-/* чат */
-async function refreshChat(manual){
-  var p=digits($('ch_phone').value);
-  if(p.length!==10){if(manual)$('ch_list').innerHTML='<p class="muted">Введите телефон пациента</p>';return}
-  var rows=await sbQuery('phone=eq.'+p+'&kind=eq.chat&order=created_at.asc&limit=100');
-  if(!rows){if(manual)$('ch_list').innerHTML='<p class="muted">Нет связи с базой</p>';return}
-  if(!rows.length){$('ch_list').innerHTML='<p class="muted">Сообщений нет</p>';return}
-  var h='';
-  rows.forEach(function(r){
-    var m=r.payload||{};
-    h+='<div class="msg '+(m.from==='doctor'?'doctor':'patient')+'">'+escapeHtml(m.text||'')+'<br><small style="color:#999">'+(m.from==='doctor'?'Вы':'Пациент')+' · '+new Date(r.created_at).toLocaleString('ru-RU')+'</small></div>';
-  });
-  $('ch_list').innerHTML=h;
-  $('ch_list').scrollTop=$('ch_list').scrollHeight;
-}
-function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-async function sendChat(){
-  var p=digits($('ch_phone').value), t=$('ch_input').value.trim(), s=$('ch_status');
-  if(p.length!==10||!t){s.className='status err';s.textContent='Введите телефон и сообщение';return}
-  var r=await sbInsert({kind:'chat',phone:p,payload:{from:'doctor',text:t,ts:Date.now()}});
-  if(r.ok){$('ch_input').value='';s.className='status';s.textContent='✓ Отправлено';refreshChat(false);}
-  else{s.className='status err';s.textContent='✗ Ошибка: '+r.err;}
-}
-setInterval(function(){ if(document.querySelector('#s-chat.on')) refreshChat(false); },8000);
-
-fillSettings(); testConn();
+/* автологин */
+var ph=localStorage.getItem(LSK.phone);
+if(ph){enterApp(localStorage.getItem(LSK.name)||'Пациент');fillSettings();refreshAll();startPolling();}
+else{fillSettings();}
 </script>
 </body>
 </html>
