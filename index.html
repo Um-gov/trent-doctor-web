@@ -39,7 +39,11 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .sw{width:24px;height:24px;border-radius:50%;border:2px solid #d9cdae;display:inline-block;cursor:pointer;margin:0 3px;vertical-align:middle}
 .sw.on{box-shadow:0 0 0 3px #f2d06b}
 .pinfield{margin-top:10px}
-.pinfield label{margin:8px 0 5px}
+.pinfield h3{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:10px 0 4px}
+.pinrow{display:flex;align-items:center;gap:8px;margin:8px 0}
+.pinnum{width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pinrow input{flex:1;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5}
+.pindel{padding:4px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:13px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -66,7 +70,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 </div>
 <button class="act" onclick="sendVisual()">Отправить план</button>
 <div id="v_status"></div>
-<p class="muted">Загрузите фото, выберите «Метка», коснитесь нужного места — появится кружок с номером, а под фото поле для диагноза. Также доступны стрелка, кисть, маркер и текст.</p>
+<p class="muted">Загрузите фото, выберите «Метка», коснитесь нужного места — появится кружок с номером, а под фото своя строка диагноза для каждой отметки. Любую строку можно изменить или удалить отдельно.</p>
 </div>
 </section>
 
@@ -257,12 +261,12 @@ function addSlide(){
     '<button class="mini tbtn" onclick="setMode('+idx+',this,\'text\')">Т Текст</button>'+
     '<span style="margin-left:6px">'+sw+'</span></div>'+
     '<div class="pinfield" id="pinfield_'+idx+'" style="display:none">'+
-    '<label>Диагноз для отметки</label>'+
-    '<input id="pin_input_'+idx+'" placeholder="Например: Коронка металло-керамическая 15" oninput="updatePin('+idx+',this.value)">'+
+    '<h3>Диагнозы по отметкам</h3>'+
+    '<div id="pinlist_'+idx+'"></div>'+
     '</div>'+
     '<div class="row"><button class="mini" onclick="undoSlide('+idx+')">↩ Отменить последнее</button> <button class="mini" onclick="delSlide('+idx+',this)">✕ Удалить слайд</button></div>';
   $('slides').appendChild(d);
-  slides.push({img:null,h:0,strokes:[],canvas:null,mode:'pin',color:'#e02020',lastPin:-1});
+  slides.push({img:null,h:0,strokes:[],canvas:null,mode:'pin',color:'#e02020'});
 }
 function clearSlides(){slides=[];$('slides').innerHTML='';}
 function delSlide(i,btn){slides[i]=null;btn.closest('.slide').remove();}
@@ -277,7 +281,7 @@ function loadSlide(inp,i){
       cv.width=Math.round(img.width*k);
       cv.style.display='block';
       document.getElementById('tools_'+i).style.display='flex';
-      slides[i]={img:img,h:Math.round(img.height*k),strokes:[],canvas:cv,mode:'pin',color:'#e02020',lastPin:-1};
+      slides[i]={img:img,h:Math.round(img.height*k),strokes:[],canvas:cv,mode:'pin',color:'#e02020'};
       redraw(cv,slides[i]);
       bindDraw(cv,i);
     };
@@ -314,13 +318,9 @@ function bindDraw(cv,i){
         var n=1;
         s.strokes.forEach(function(z){ if(z.t==='pin') n++; });
         s.strokes.push({t:'pin',c:s.color,x:p.x,y:p.y,txt:'',n:n});
-        s.lastPin=n;
-        var pf=document.getElementById('pinfield_'+i);
-        pf.style.display='block';
-        var inp=document.getElementById('pin_input_'+i);
-        inp.value='';
-        inp.placeholder='Диагноз для отметки №'+n;
-        inp.focus();
+        renderPinFields(i);
+        var lastInput=document.getElementById('pin_val_'+i+'_'+n);
+        if(lastInput)lastInput.focus();
       }else if(s.mode==='arrow'){
         if(Math.hypot(p.x-start.x,p.y-start.y)>8) s.strokes.push({t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y});
       }else if(s.mode==='brush'||s.mode==='marker'){
@@ -335,11 +335,34 @@ function bindDraw(cv,i){
     start=null; moving=null;
   };
 }
-function updatePin(i,val){
+function pinsSorted(s){
+  return s.strokes.filter(function(z){return z.t==='pin'}).sort(function(a,b){return a.n-b.n});
+}
+function renderPinFields(i){
   var s=slides[i]; if(!s)return;
-  for(var k=s.strokes.length-1;k>=0;k--){
-    if(s.strokes[k].t==='pin'&&s.strokes[k].n===s.lastPin){ s.strokes[k].txt=val; break; }
-  }
+  var list=document.getElementById('pinlist_'+i); if(!list)return;
+  var pins=pinsSorted(s);
+  if(!pins.length){ document.getElementById('pinfield_'+i).style.display='none'; list.innerHTML=''; return; }
+  document.getElementById('pinfield_'+i).style.display='block';
+  var h='';
+  pins.forEach(function(p){
+    h+='<div class="pinrow">'+
+      '<span class="pinnum" style="background:'+p.c+'">'+p.n+'</span>'+
+      '<input id="pin_val_'+i+'_'+p.n+'" value="'+String(p.txt||'').replace(/"/g,'&quot;')+'" placeholder="Диагноз для отметки №'+p.n+'" oninput="setPinText('+i+','+p.n+',this.value)">'+
+      '<button class="pindel" title="Удалить отметку №'+p.n+'" onclick="delPin('+i+','+p.n+')">✕</button>'+
+      '</div>';
+  });
+  list.innerHTML=h;
+}
+function setPinText(i,n,val){
+  var s=slides[i]; if(!s)return;
+  s.strokes.forEach(function(z){ if(z.t==='pin'&&z.n===n) z.txt=val; });
+  redraw(s.canvas,s);
+}
+function delPin(i,n){
+  var s=slides[i]; if(!s)return;
+  s.strokes=s.strokes.filter(function(z){return !(z.t==='pin'&&z.n===n)});
+  renderPinFields(i);
   redraw(s.canvas,s);
 }
 function setMode(i,btn,m){
@@ -408,7 +431,7 @@ function drawStroke(ctx,s){
   }
 }
 function redraw(cv,sl){
-  var pins=sl.strokes.filter(function(z){return z.t==='pin'});
+  var pins=pinsSorted(sl);
   var legendH=pins.length?pins.length*36+14:0;
   var newH=sl.h+legendH;
   if(cv.height!==newH) cv.height=newH;
@@ -428,7 +451,7 @@ function redraw(cv,sl){
       ctx.fillStyle='#fff';ctx.font='bold 14px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(p.n,26,yy+9);
       ctx.fillStyle='#1a1a1a';ctx.font='15px Georgia, serif';ctx.textAlign='left';
-      var t=p.txt||'';
+      var t=p.txt||'(без диагноза)';
       if(t.length>52)t=t.slice(0,52)+'…';
       ctx.fillText(t,48,yy+10);
     });
@@ -437,13 +460,7 @@ function redraw(cv,sl){
 function undoSlide(i){
   var s=slides[i]; if(!s||!s.strokes.length)return;
   var was=s.strokes.pop();
-  if(was.t==='pin'){
-    s.lastPin=-1;
-    var pf=document.getElementById('pinfield_'+i);
-    if(pf)pf.style.display='none';
-    var inp=document.getElementById('pin_input_'+i);
-    if(inp)inp.value='';
-  }
+  if(was.t==='pin') renderPinFields(i);
   redraw(s.canvas,s);
 }
 async function uploadPhoto(dataUrl,name){
