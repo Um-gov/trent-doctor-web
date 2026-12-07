@@ -44,6 +44,14 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .pinnum{width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .pinrow input{flex:1;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5}
 .pindel{padding:4px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:13px;flex-shrink:0}
+.pat-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #eadfc6;border-radius:10px;padding:12px;margin-top:10px;background:#fffdf6;cursor:pointer}
+.pat-row:hover{border-color:#cbbf9d}
+.pat-name{font-weight:bold;font-size:15px}
+.pat-info{font-size:12px;color:#8a8272;font-style:italic}
+.thumb{width:130px;text-align:center}
+.thumb img{width:100%;border-radius:8px;border:1px solid #eadfc6}
+.delbtn{padding:5px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:12px;margin-top:4px}
+.subhead{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:16px 0 6px;border-bottom:1px solid #eadfc6;padding-bottom:4px}
 </style>
 </head>
 <body>
@@ -53,6 +61,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <button data-t="text">Текстовый план</button>
 <button data-t="care">Уход</button>
 <button data-t="access">Доступ</button>
+<button data-t="patients">Пациенты</button>
 <button data-t="chat">Чат</button>
 <button data-t="settings">Настройки</button>
 </nav>
@@ -70,7 +79,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 </div>
 <button class="act" onclick="sendVisual()">Отправить план</button>
 <div id="v_status"></div>
-<p class="muted">Загрузите фото, выберите «Метка», коснитесь нужного места — появится кружок с номером, а под фото своя строка диагноза для каждой отметки. Любую строку можно изменить или удалить отдельно.</p>
+<p class="muted">Загрузите фото, выберите «Метка», коснитесь нужного места — появится кружок с номером, а под фото своя строка диагноза для каждой отметки. Любую строку можно изменить или удалить отдельно. Уже отправленные слайды можно удалять во вкладке «Пациенты».</p>
 </div>
 </section>
 
@@ -109,6 +118,19 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <div id="a_status"></div>
 <div id="a_code"></div>
 <p class="muted">Код сохраняется в базу и действует, пока вы не выдадите новый. Сообщите код пациенту лично.</p>
+</div>
+</section>
+
+<section id="s-patients">
+<div class="card">
+<h2>Пациенты</h2>
+<div class="row"><button class="mini" onclick="loadPatients()">↻ Обновить список</button></div>
+<div id="pat_list"><p class="muted">Загружаю...</p></div>
+<p class="muted">Нажмите на пациента, чтобы увидеть всё, что ему отправлено, и удалить неактуальное. Удаление сразу исчезнет и в приложении пациента.</p>
+</div>
+<div class="card" id="pat_detail" style="display:none">
+<div class="row"><button class="mini" onclick="closePatient()">← Все пациенты</button></div>
+<div id="pat_body"></div>
 </div>
 </section>
 
@@ -172,6 +194,16 @@ async function sbQuery(params){
   }catch(e){return null}
 }
 
+async function sbDelete(id){
+  var c=sbCfg(); if(!c.url||!c.key) return {ok:false,err:'нет настроек Supabase'};
+  try{
+    var res=await fetch(c.url+'/rest/v1/trent_data?id=eq.'+id,{method:'DELETE',headers:{'apikey':c.key,'Authorization':'Bearer '+c.key}});
+    if(res.ok) return {ok:true};
+    var t=await res.text();
+    return {ok:false,err:res.status+' '+t.slice(0,200)};
+  }catch(e){return {ok:false,err:'сеть: '+e.message}}
+}
+
 async function tgSend(text){
   var c=tgCfg(); if(!c.token||!c.chat) return;
   try{
@@ -186,6 +218,7 @@ document.querySelectorAll('nav button').forEach(function(b){
     document.querySelectorAll('main section').forEach(function(x){x.classList.remove('on')});
     b.classList.add('on'); $('s-'+b.dataset.t).classList.add('on');
     if(b.dataset.t==='chat') refreshChat(false);
+    if(b.dataset.t==='patients') loadPatients();
   };
 });
 
@@ -242,6 +275,145 @@ async function issueCode(){
     s.className='status err';s.textContent='✗ Не удалось сохранить код: '+r.err;
     $('a_code').innerHTML='';
   }
+}
+
+/* ===== ПАЦИЕНТЫ ===== */
+var curPat=null, patRows=[];
+
+function patName(rows){
+  var n='';
+  rows.forEach(function(r){ if(r.kind==='access'&&r.payload&&r.payload.name) n=r.payload.name; });
+  if(!n) rows.forEach(function(r){ if(r.kind==='booking'&&r.payload&&r.payload.name) n=r.payload.name; });
+  return n;
+}
+
+async function loadPatients(){
+  $('pat_list').innerHTML='<p class="muted">Загружаю...</p>';
+  var rows=await sbQuery('select=*&order=created_at.desc&limit=500');
+  if(!rows){$('pat_list').innerHTML='<p class="muted">Нет связи с базой. Проверьте настройки и политику чтения.</p>';return}
+  if(!rows.length){$('pat_list').innerHTML='<p class="muted">Пациентов пока нет. Появятся после записи или выдачи кода.</p>';return}
+  var byPhone={};
+  rows.forEach(function(r){
+    var p=String(r.phone||''); if(!p)return;
+    if(!byPhone[p]) byPhone[p]=[];
+    byPhone[p].push(r);
+  });
+  var h='';
+  Object.keys(byPhone).forEach(function(p){
+    var rs=byPhone[p], n=patName(rs);
+    var cnt=function(k){var c=0;rs.forEach(function(r){if(r.kind===k)c++});return c};
+    h+='<div class="pat-row" onclick="openPatient(\''+p+'\')">'+
+      '<div><div class="pat-name">'+escapeHtml(n||('+'+p))+'</div>'+
+      '<div class="pat-info">+7 '+p.slice(0,3)+' '+p.slice(3,6)+'-'+p.slice(6,8)+'-'+p.slice(8,10)+'</div></div>'+
+      '<div class="pat-info" style="text-align:right">план: '+cnt('plan')+' · текст: '+cnt('plan_text')+'<br>уход: '+cnt('care')+' · сообщ.: '+cnt('chat')+'</div>'+
+      '</div>';
+  });
+  $('pat_list').innerHTML=h;
+}
+
+function openPatient(p){
+  curPat=p;
+  $('pat_detail').style.display='block';
+  $('pat_body').innerHTML='<p class="muted">Загружаю...</p>';
+  renderPatient();
+  window.scrollTo(0,0);
+}
+function closePatient(){$('pat_detail').style.display='none';curPat=null;}
+
+async function renderPatient(){
+  if(!curPat)return;
+  $('pat_body').innerHTML='<p class="muted">Загружаю...</p>';
+  var rows=await sbQuery('phone=eq.'+curPat+'&order=created_at.desc&limit=200');
+  patRows=rows||[];
+  var name=patName(patRows);
+  var h='<h2 style="margin-top:4px">'+escapeHtml(name||('Пациент +7 '+curPat))+'</h2>';
+  h+='<div class="pat-info">Телефон: +7 '+curPat+'</div>';
+
+  var plans=patRows.filter(function(r){return r.kind==='plan'});
+  if(plans.length){
+    var pl=plans[0];
+    var sl=(pl.payload&&pl.payload.slides)||[];
+    h+='<div class="subhead">Визуальный план — сейчас у пациента ('+sl.length+' слайд.)</div>';
+    h+='<div class="row">';
+    sl.forEach(function(s,i){
+      var src=(s&&s.src)?s.src:s;
+      h+='<div class="thumb"><img src="'+src+'"><button class="delbtn" onclick="delPlanSlide('+i+')">✕ Слайд '+(i+1)+'</button></div>';
+    });
+    h+='</div>';
+    h+='<button class="delbtn" style="width:100%;margin-top:10px" onclick="delAllPlans()">🗑 Удалить весь визуальный план</button>';
+  } else h+='<div class="subhead">Визуальный план</div><p class="muted">Не отправлялся.</p>';
+
+  var ptexts=patRows.filter(function(r){return r.kind==='plan_text'});
+  h+='<div class="subhead">Текстовый план</div>';
+  if(ptexts.length){
+    ptexts.slice(0,3).forEach(function(r){
+      h+='<div class="slide" style="margin-top:8px"><div style="font-size:13px;white-space:pre-wrap">'+escapeHtml((r.payload&&r.payload.text)||'')+'</div>'+
+        '<button class="delbtn" onclick="delRow('+r.id+',\'plan_text\')">✕ Удалить у пациента</button></div>';
+    });
+  } else h+='<p class="muted">Не отправлялся.</p>';
+
+  var cares=patRows.filter(function(r){return r.kind==='care'});
+  h+='<div class="subhead">Рекомендации по уходу</div>';
+  if(cares.length){
+    cares.slice(0,3).forEach(function(r){
+      h+='<div class="slide" style="margin-top:8px"><div style="font-size:13px;white-space:pre-wrap">'+escapeHtml((r.payload&&r.payload.text)||'')+'</div>'+
+        '<button class="delbtn" onclick="delRow('+r.id+',\'care\')">✕ Удалить у пациента</button></div>';
+    });
+  } else h+='<p class="muted">Не отправлялись.</p>';
+
+  var acc=patRows.filter(function(r){return r.kind==='access'})[0];
+  h+='<div class="subhead">Доступ</div>';
+  if(acc) h+='<p class="muted">Код: '+escapeHtml((acc.payload&&acc.payload.code)||'—')+' · выдан '+new Date(acc.created_at).toLocaleString('ru-RU')+'</p>';
+  else h+='<p class="muted">Код не выдавался.</p>';
+
+  var bks=patRows.filter(function(r){return r.kind==='booking'});
+  h+='<div class="subhead">Записи</div>';
+  if(bks.length){
+    var b=bks[0].payload||{};
+    h+='<p class="muted">'+escapeHtml(b.name||'—')+' · настрой: '+escapeHtml(b.mood||'—')+' · '+new Date(bks[0].created_at).toLocaleString('ru-RU')+'</p>';
+  } else h+='<p class="muted">Пациент не записывался.</p>';
+
+  var chats=patRows.filter(function(r){return r.kind==='chat'});
+  h+='<div class="subhead">Чат (последние сообщения)</div>';
+  if(chats.length){
+    chats.slice(0,10).forEach(function(r){
+      var m=r.payload||{};
+      h+='<div class="msg '+(m.from==='doctor'?'doctor':'patient')+'">'+escapeHtml(m.text||'')+'<br><small style="color:#999">'+(m.from==='doctor'?'Вы':'Пациент')+' · '+new Date(r.created_at).toLocaleString('ru-RU')+'</small></div>';
+    });
+  } else h+='<p class="muted">Сообщений нет.</p>';
+
+  $('pat_body').innerHTML=h;
+}
+
+async function delRow(id,kind){
+  if(!confirm('Удалить эту запись? Она исчезнет и в приложении пациента.'))return;
+  var r=await sbDelete(id);
+  if(r.ok){ renderPatient(); tgSend('Удалено ('+kind+') для пациента +7 '+curPat); }
+  else alert('Не удалось удалить: '+r.err+'\n\nЕсли ошибка 401/42501 — в Supabase нужна политика DELETE (anon) для таблицы trent_data.');
+}
+
+async function delPlanSlide(idx){
+  if(!confirm('Удалить слайд №'+(idx+1)+'? Он исчезнет и в приложении пациента.'))return;
+  var pl=patRows.filter(function(r){return r.kind==='plan'})[0];
+  if(!pl)return;
+  var sl=(pl.payload&&pl.payload.slides)||[];
+  sl.splice(idx,1);
+  var d=await sbDelete(pl.id);
+  if(!d.ok){alert('Не удалось удалить: '+d.err+'\n\nЕсли ошибка 401/42501 — нужна политика DELETE (anon).');return}
+  if(sl.length){
+    var ins=await sbInsert({kind:'plan',phone:curPat,payload:{slides:sl}});
+    if(!ins.ok){alert('Слайд удалён, но обновлённый план сохранить не вышло: '+ins.err);return}
+    tgSend('Слайд удалён из плана пациента +7 '+curPat+' (осталось '+sl.length+').');
+  } else tgSend('Весь визуальный план пациента +7 '+curPat+' удалён.');
+  renderPatient();
+}
+
+async function delAllPlans(){
+  if(!confirm('Удалить ВСЕ визуальные планы этого пациента? В приложении пациента они исчезнут.'))return;
+  var plans=patRows.filter(function(r){return r.kind==='plan'});
+  for(var i=0;i<plans.length;i++){ await sbDelete(plans[i].id); }
+  tgSend('Весь визуальный план пациента +7 '+curPat+' удалён.');
+  renderPatient();
 }
 
 /* визуальный план */
@@ -522,7 +694,7 @@ async function refreshChat(manual){
   $('ch_list').innerHTML=h;
   $('ch_list').scrollTop=$('ch_list').scrollHeight;
 }
-function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 async function sendChat(){
   var p=digits($('ch_phone').value), t=$('ch_input').value.trim(), s=$('ch_status');
   if(p.length!==10||!t){s.className='status err';s.textContent='Введите телефон и сообщение';return}
