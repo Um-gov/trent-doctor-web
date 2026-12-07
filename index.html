@@ -29,9 +29,10 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .slide{border:1px dashed #cbbf9d;border-radius:10px;padding:12px;margin-top:12px;background:#fffdf6}
 .slide canvas{width:100%;border-radius:8px;touch-action:none;cursor:crosshair;display:block}
 .row{display:flex;gap:8px;flex-wrap:wrap}
-.msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:80%;font-size:14px;width:fit-content}
+.msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:80%;font-size:14px;width:fit-content;cursor:pointer;-webkit-user-select:none;user-select:none}
 .msg.doctor{background:#f2e6c2;margin-left:auto}
 .msg.patient{background:#ececec}
+.msg.pressed{outline:2px solid #a02020}
 .muted{color:#8a8272;font-style:italic;font-size:13px;margin-top:8px}
 .codebox{font-size:34px;text-align:center;letter-spacing:8px;padding:16px;background:#111;color:#f2d06b;border-radius:10px;margin-top:10px}
 .chatbox{max-height:420px;overflow-y:auto;background:#faf6ec;border:1px solid #eadfc6;border-radius:10px;padding:10px;margin-top:10px}
@@ -141,6 +142,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <input id="ch_phone" placeholder="9991234567">
 <div class="row"><button class="mini" onclick="refreshChat(true)">Обновить</button></div>
 <div id="ch_list" class="chatbox"><p class="muted">Сообщений нет</p></div>
+<p class="muted">Удерживайте палец на сообщении около секунды — появится предложение удалить его. Удаление исчезнет и в приложении пациента.</p>
 <label>Сообщение</label>
 <input id="ch_input" placeholder="Текст сообщения">
 <button class="act" onclick="sendChat()">Отправить</button>
@@ -680,6 +682,24 @@ async function sendCare(){
 }
 
 /* чат */
+var chatPressTimer=null, chatPressedEl=null;
+function msgPressStart(id,el){
+  chatPressedEl=el; el.classList.add('pressed');
+  chatPressTimer=setTimeout(function(){
+    msgPressCancel();
+    delChatMsg(id);
+  },600);
+}
+function msgPressCancel(){
+  if(chatPressTimer){clearTimeout(chatPressTimer);chatPressTimer=null;}
+  if(chatPressedEl){chatPressedEl.classList.remove('pressed');chatPressedEl=null;}
+}
+async function delChatMsg(id){
+  if(!confirm('Удалить это сообщение? Оно исчезнет и у пациента.'))return;
+  var r=await sbDelete(id);
+  if(r.ok){ tgSend('Сообщение удалено из чата с пациентом +7 '+digits($('ch_phone').value)); refreshChat(false); }
+  else alert('Не удалось удалить: '+r.err+'\n\nЕсли ошибка 401/42501 — нужна политика DELETE (anon).');
+}
 async function refreshChat(manual){
   var p=digits($('ch_phone').value);
   if(p.length!==10){if(manual)$('ch_list').innerHTML='<p class="muted">Введите телефон пациента</p>';return}
@@ -689,7 +709,7 @@ async function refreshChat(manual){
   var h='';
   rows.forEach(function(r){
     var m=r.payload||{};
-    h+='<div class="msg '+(m.from==='doctor'?'doctor':'patient')+'">'+escapeHtml(m.text||'')+'<br><small style="color:#999">'+(m.from==='doctor'?'Вы':'Пациент')+' · '+new Date(r.created_at).toLocaleString('ru-RU')+'</small></div>';
+    h+='<div class="msg '+(m.from==='doctor'?'doctor':'patient')+'" onpointerdown="msgPressStart('+r.id+',this)" onpointerup="msgPressCancel()" onpointerleave="msgPressCancel()" onpointercancel="msgPressCancel()">'+escapeHtml(m.text||'')+'<br><small style="color:#999">'+(m.from==='doctor'?'Вы':'Пациент')+' · '+new Date(r.created_at).toLocaleString('ru-RU')+'</small></div>';
   });
   $('ch_list').innerHTML=h;
   $('ch_list').scrollTop=$('ch_list').scrollHeight;
