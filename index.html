@@ -26,6 +26,7 @@ button.act.y{background:#f2d06b;color:#111}
 button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radius:6px;background:#fff;cursor:pointer;font-family:inherit;margin-top:8px}
 .status{margin-top:12px;font-size:14px;padding:10px;border-radius:8px;background:#eef7ee;color:#1c6b2f}
 .status.err{background:#fdeeee;color:#a02020}
+.total-box{margin-top:12px;padding:14px;border-radius:10px;background:#f2d06b;font-weight:bold;font-size:18px;text-align:right;display:none}
 .slide{border:1px dashed #cbbf9d;border-radius:10px;padding:12px;margin-top:12px;background:#fffdf6}
 .slide canvas{width:100%;border-radius:8px;touch-action:none;cursor:crosshair;display:block}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -100,9 +101,10 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <input id="t_phone" placeholder="9991234567">
 <label>План (можно многострочно)</label>
 <textarea id="t_text" placeholder="1. Имплантация 36 - 45 000&#10;2. ..."></textarea>
+<div id="t_total" class="total-box"></div>
 <button class="act" onclick="sendText()">Отправить план</button>
 <div id="t_status"></div>
-<p class="muted">Строки вида «Название - цена» у пациента превратятся в этапы лечения. Визуальные слайды при этом сохраняются. Правка — кнопкой «✎» в карточке пациента.</p>
+<p class="muted">Строки вида «Название - цена» у пациента превратятся в этапы лечения. Сумма считается автоматически — берётся последнее число в строке, поэтому номер зуба в сумму не попадёт. Визуальные слайды при этом сохраняются.</p>
 </div>
 </section>
 
@@ -188,8 +190,7 @@ function digits(p){return (p||'').replace(/\D/g,'').slice(-10)}
 function sbCfg(){return {url:(localStorage.getItem(LSK.url)||'').trim().replace(/\/+$/,''), key:(localStorage.getItem(LSK.key)||'').trim()}}
 function tgCfg(){return {token:(localStorage.getItem(LSK.token)||'').trim(), chat:(localStorage.getItem(LSK.chat)||'').trim()}}
 
-/* ===== СПРАВОЧНИК ДИАГНОЗОВ =====
-   Базовый список + свои варианты, сохранённые в этом браузере (кнопка «✚ запомнить»). */
+/* ===== СПРАВОЧНИК ДИАГНОЗОВ ===== */
 var DIAG_BASE=['Кариес','Глубокий кариес','Пульпит','Периодонтит','Гингивит','Пародонтит',
 'Трещина / скол эмали','Клиновидный дефект','Старая пломба изношена','Нужна замена пломбы',
 'Нужна коронка','Нужен винир','Нужен мост','Имплантация','Удаление зуба','Удаление зуба мудрости',
@@ -264,6 +265,39 @@ async function savePlanPayload(p,payload,oldRows){
   return await sbInsert({kind:'plan',phone:p,payload:payload});
 }
 
+/* ===== АВТОСУММА ПО ЦЕНАМ =====
+   Берём ПОСЛЕДНЕЕ число в каждой строке — так номер зуба «36»
+   и порядковый номер «1.» в сумму не попадают.
+   Понимает «45 000», «45000», «45,000», «15 000 ₽», «75000 руб.» */
+function parsePrices(text){
+  var total=0;
+  (text||'').split(/\r?\n/).forEach(function(line){
+    if(!line.trim())return;
+    var m=line.match(/(\d{1,3}(?:[ \u00A0,]\d{3})+|\d+)(?=\s*(?:₽|руб\.?|р\.?|\s*$))/gi);
+    if(m){
+      var num=m[m.length-1].replace(/[ ,\u00A0]/g,'');
+      var v=parseFloat(num);
+      if(!isNaN(v)&&v>0) total+=v;
+    }
+  });
+  return total;
+}
+function calcTotalText(){
+  var box=$('t_total');
+  var text=($('t_text').value||'').trim();
+  if(!text){ box.style.display='none'; return; }
+  var total=parsePrices(text);
+  box.style.display='block';
+  if(total>0){
+    box.textContent='Итого: '+fmt(total)+' ₽';
+  }else{
+    box.textContent='Цены не найдены — напишите в строках число (например, «Коронка - 75 000»)';
+    box.style.fontSize='13px';
+    return;
+  }
+  box.style.fontSize='18px';
+}
+
 /* tabs */
 document.querySelectorAll('nav button').forEach(function(b){
   b.onclick=function(){
@@ -274,6 +308,9 @@ document.querySelectorAll('nav button').forEach(function(b){
     if(b.dataset.t==='patients') loadPatients();
   };
 });
+
+/* пересчёт суммы при вводе */
+$('t_text').addEventListener('input', calcTotalText);
 
 /* settings */
 function fillSettings(){
@@ -435,6 +472,7 @@ async function renderPatient(){
   if(pl){
     var sl=(pl.payload&&pl.payload.slides)||[];
     var it=(pl.payload&&pl.payload.items)||'';
+    var tt=(pl.payload&&pl.payload.total)?Number(pl.payload.total):0;
     if(sl.length){
       h+='<div class="row">';
       sl.forEach(function(s,i){
@@ -446,6 +484,7 @@ async function renderPatient(){
     } else h+='<p class="muted">Слайдов нет.</p>';
     if(it){
       h+='<div class="slide" style="margin-top:8px"><div style="font-size:13px;white-space:pre-wrap">'+escapeHtml(it)+'</div>'+
+        (tt>0?'<div class="bal" style="text-align:right">Итого: '+fmt(tt)+' ₽</div>':'')+
         '<div class="row"><button class="edbtn" onclick="editPlanText()">✎ Изменить этапы</button>'+
         '<button class="delbtn" onclick="delPlanItems()">✕ Убрать этапы (слайды останутся)</button></div></div>';
     } else h+='<p class="muted">Этапов лечения нет.</p>';
@@ -694,6 +733,7 @@ function editPlanText(){
   editCtx={kind:'planitems'};
   $('t_phone').value=curPat; $('t_text').value=(pl.payload&&pl.payload.items)||'';
   document.querySelector('nav button[data-t="text"]').click();
+  calcTotalText();
   $('t_status').className='status'; $('t_status').textContent='Режим правки: кнопка ниже заменит этапы у пациента (слайды сохранятся).';
 }
 async function delPlanItems(){
@@ -765,14 +805,25 @@ function loadSlide(inp,i){
   };
   rd.readAsDataURL(f);
 }
-/* поиск ближайшей метки или текста для перетаскивания */
+/* поиск ближайшей метки или текста для перетаскивания.
+   Считаем расстояние до того места, где кружок реально нарисован. */
+function pinPos(st,w,h){
+  var r=16;
+  var cx=Math.max(r+6,Math.min(st.x,w-r-6));
+  var cy=st.y-46; if(cy<r+6) cy=st.y+46; if(cy>h-r-6) cy=h-r-6;
+  return {x:cx,y:cy};
+}
 function hitStroke(s,x,y){
-  var best=null, bestD=40;
+  var best=null, bestD=34;
   s.strokes.forEach(function(st){
-    if(st.t==='pin'||st.t==='text'){
-      var d=Math.hypot(st.x-x,st.y-y);
-      if(d<bestD){bestD=d;best=st;}
+    if(st.t!=='pin'&&st.t!=='text')return;
+    var hx=st.x, hy=st.y;
+    if(st.t==='pin'){
+      var p=pinPos(st,s.canvas.width,s.h);
+      hx=p.x; hy=p.y;
     }
+    var d=Math.hypot(hx-x,hy-y);
+    if(d<bestD){bestD=d;best=st;}
   });
   return best;
 }
@@ -872,7 +923,6 @@ function renderPinFields(i){
   });
   list.innerHTML=h;
 }
-/* выбор из списка или переход к свободному вводу */
 function setPinDiag(i,n,val){
   var s=slides[i]; if(!s)return;
   var inp=document.getElementById('pin_custom_'+i+'_'+n);
@@ -939,14 +989,13 @@ function drawArrow(ctx,x1,y1,x2,y2,c){
 }
 function drawPin(ctx,s,w,h){
   var r=16;
-  var cx=Math.max(r+6,Math.min(s.x,w-r-6));
-  var cy=s.y-46; if(cy<r+6) cy=s.y+46; if(cy>h-r-6) cy=h-r-6;
+  var p=pinPos(s,w,h);
   ctx.strokeStyle=s.c; ctx.lineWidth=3; ctx.lineCap='round';
-  ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(s.x,s.y);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(s.x,s.y);ctx.stroke();
   ctx.fillStyle=s.c;
-  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#fff';ctx.font='bold 18px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(s.n,cx,cy);
+  ctx.fillText(s.n,p.x,p.y);
   ctx.textAlign='left';
 }
 function drawStroke(ctx,s){
@@ -1104,14 +1153,16 @@ async function sendText(){
   var p=digits($('t_phone').value), t=$('t_text').value.trim(), s=$('t_status');
   if(p.length!==10||!t){s.className='status err';s.textContent='Заполните телефон и текст';return}
   var wasEdit=(editCtx&&editCtx.kind==='planitems');
+  var total=parsePrices(t);
   var cur=await loadPlanPayload(p);
-  var r=await savePlanPayload(p,{slides:cur.slides,items:t,title:'Текстовый план',desc:cur.desc||'План лечения'},cur.rows);
+  var r=await savePlanPayload(p,{slides:cur.slides,items:t,title:'Текстовый план',desc:cur.desc||'План лечения',total:total>0?String(total):''},cur.rows);
   if(r.ok){
     editCtx=null;
     s.className='status';
     s.textContent=wasEdit?'✓ Этапы обновлены (слайды сохранены).':'✓ Отправлено. У пациента появится в разделе «План» через несколько секунд.';
     $('t_text').value='';
-    tgSend('Текстовый план для +7 '+p+(wasEdit?' обновлён':' отправлен')+' в приложение пациента.');
+    calcTotalText();
+    tgSend('Текстовый план для +7 '+p+(wasEdit?' обновлён':' отправлен')+' в приложение пациента'+(total>0?' (итого '+fmt(total)+' ₽)':'')+'.');
   }
   else{editCtx=null; s.className='status err'; s.textContent='✗ Ошибка: '+r.err;}
 }
