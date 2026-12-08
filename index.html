@@ -41,9 +41,9 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .sw.on{box-shadow:0 0 0 3px #f2d06b}
 .pinfield{margin-top:10px}
 .pinfield h3{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:10px 0 4px}
-.pinrow{display:flex;align-items:center;gap:8px;margin:8px 0}
+.pinrow{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
 .pinnum{width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.pinrow input{flex:1;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5}
+.pinrow input,.pinrow select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5}
 .pindel{padding:4px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:13px;flex-shrink:0}
 .pat-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #eadfc6;border-radius:10px;padding:12px;margin-top:10px;background:#fffdf6;cursor:pointer}
 .pat-row:hover{border-color:#cbbf9d}
@@ -59,6 +59,8 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .unsigned{color:#a02020;font-weight:bold}
 .stars-s{color:#c9a227;letter-spacing:2px}
 .bal{font-size:22px;font-weight:bold;margin:6px 0}
+.replabel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#6b6353;margin-top:8px;text-transform:none;letter-spacing:0}
+.replabel input{width:auto}
 </style>
 </head>
 <body>
@@ -84,9 +86,10 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <button class="mini" onclick="addSlide()">+ Добавить слайд</button>
 <button class="mini" onclick="clearSlides()">Очистить всё</button>
 </div>
+<label class="replabel"><input type="checkbox" id="v_replace"> Заменить план вместо добавления (иначе новые слайды допишутся к текущим)</label>
 <button class="act" onclick="sendVisual()">Отправить план</button>
 <div id="v_status"></div>
-<p class="muted">Загрузите фото, выберите «Метка», коснитесь нужного места — появится кружок с номером, а под фото своя строка диагноза для каждой отметки. Уже отправленные слайды можно удалять во вкладке «Пациенты».</p>
+<p class="muted">Загрузите фото, поставьте метку — под фото появится строка с выпадающим списком диагнозов. Свой вариант — пункт «Свой диагноз…», а кнопка «✚» добавит его в список насовсем. Инструмент «✥ Перенос» двигает метки и текст по фото до отправки.</p>
 </div>
 </section>
 
@@ -99,7 +102,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <textarea id="t_text" placeholder="1. Имплантация 36 - 45 000&#10;2. ..."></textarea>
 <button class="act" onclick="sendText()">Отправить план</button>
 <div id="t_status"></div>
-<p class="muted">Строки вида «Название - цена» у пациента превратятся в этапы лечения с ценами. Правка существующего плана — кнопкой «✎» в карточке пациента.</p>
+<p class="muted">Строки вида «Название - цена» у пациента превратятся в этапы лечения. Визуальные слайды при этом сохраняются. Правка — кнопкой «✎» в карточке пациента.</p>
 </div>
 </section>
 
@@ -127,7 +130,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <button class="act" onclick="revokeAccess()">Отозвать доступ</button>
 <div id="a_status"></div>
 <div id="a_code"></div>
-<p class="muted">Выдача нового кода стирает старые коды этого номера. «Отозвать доступ» удаляет коды — пациент разлогинится у себя автоматически при следующей проверке.</p>
+<p class="muted">Выдача нового кода стирает старые коды этого номера. «Отозвать доступ» удаляет коды — пациент разлогинится у себя автоматически.</p>
 </div>
 </section>
 
@@ -151,7 +154,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <input id="ch_phone" placeholder="9991234567">
 <div class="row"><button class="mini" onclick="refreshChat(true)">Обновить</button></div>
 <div id="ch_list" class="chatbox"><p class="muted">Сообщений нет</p></div>
-<p class="muted">Одиночный тап по своему сообщению — правка, удержание около секунды — удаление. Оба действия видит пациент. У правки есть особенность: заменённое сообщение окажется в конце переписки.</p>
+<p class="muted">Одиночный тап по своему сообщению — правка, удержание около секунды — удаление. У правки есть особенность: заменённое сообщение окажется в конце переписки.</p>
 <label>Сообщение</label>
 <input id="ch_input" placeholder="Текст сообщения">
 <button class="act" onclick="sendChat()">Отправить</button>
@@ -179,11 +182,32 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 
 </main>
 <script>
-var LSK={token:'trent_tg_token',chat:'trent_tg_chat',url:'trent_sb_url',key:'trent_sb_key'};
+var LSK={token:'trent_tg_token',chat:'trent_tg_chat',url:'trent_sb_url',key:'trent_sb_key',diag:'trent_diagnoses'};
 function $(id){return document.getElementById(id)}
 function digits(p){return (p||'').replace(/\D/g,'').slice(-10)}
 function sbCfg(){return {url:(localStorage.getItem(LSK.url)||'').trim().replace(/\/+$/,''), key:(localStorage.getItem(LSK.key)||'').trim()}}
 function tgCfg(){return {token:(localStorage.getItem(LSK.token)||'').trim(), chat:(localStorage.getItem(LSK.chat)||'').trim()}}
+
+/* ===== СПРАВОЧНИК ДИАГНОЗОВ =====
+   Базовый список + свои варианты, сохранённые в этом браузере (кнопка «✚ запомнить»). */
+var DIAG_BASE=['Кариес','Глубокий кариес','Пульпит','Периодонтит','Гингивит','Пародонтит',
+'Трещина / скол эмали','Клиновидный дефект','Старая пломба изношена','Нужна замена пломбы',
+'Нужна коронка','Нужен винир','Нужен мост','Имплантация','Удаление зуба','Удаление зуба мудрости',
+'Профессиональная гигиена','Кровоточивость дёсен','Прикорневой кариес','Нужен снимок (КЛКТ)',
+'Здоров — наблюдение','Под вопросом, нужен осмотр'];
+function diagsAll(){
+  var mine=[];
+  try{ mine=JSON.parse(localStorage.getItem(LSK.diag)||'[]'); }catch(e){ mine=[]; }
+  return DIAG_BASE.concat(mine.filter(function(d){return DIAG_BASE.indexOf(d)<0}));
+}
+function diagRemember(d){
+  d=(d||'').trim(); if(!d)return;
+  var mine=[];
+  try{ mine=JSON.parse(localStorage.getItem(LSK.diag)||'[]'); }catch(e){ mine=[]; }
+  if(diagsAll().indexOf(d)>=0)return;
+  mine.push(d);
+  localStorage.setItem(LSK.diag,JSON.stringify(mine));
+}
 
 function sbHeaders(key){return {'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json'}}
 
@@ -220,6 +244,24 @@ async function tgSend(text){
   try{
     await fetch('https://api.telegram.org/bot'+c.token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:c.chat,text:text})});
   }catch(e){}
+}
+
+/* ===== ЕДИНЫЙ ПЛАН: слайды + этапы в одной записи ===== */
+async function loadPlanPayload(p){
+  var rows=await sbQuery('phone=eq.'+p+'&kind=eq.plan&order=created_at.desc&limit=20&select=*');
+  var slides=[],items='',title='',desc='';
+  (rows||[]).forEach(function(r){
+    var pl=r.payload||{};
+    if(!slides.length&&Array.isArray(pl.slides)) slides=pl.slides;
+    if(!items&&pl.items) items=pl.items;
+    if(!title&&pl.title) title=pl.title;
+    if(!desc&&pl.desc) desc=pl.desc;
+  });
+  return {slides:slides,items:items,title:title,desc:desc,rows:rows||[]};
+}
+async function savePlanPayload(p,payload,oldRows){
+  for(var i=0;i<oldRows.length;i++){ await sbDelete(oldRows[i].id); }
+  return await sbInsert({kind:'plan',phone:p,payload:payload});
 }
 
 /* tabs */
@@ -277,7 +319,6 @@ async function issueCode(){
   var s=$('a_status');
   if(p.length!==10){s.className='status err';s.textContent='Введите телефон: 10 цифр';return}
   var code=String(Math.floor(100000+Math.random()*900000));
-  // старые коды этого номера стираем — действует только последний
   var olds=await sbQuery('phone=eq.'+p+'&kind=eq.access&select=id');
   if(olds&&olds.length){ for(var i=0;i<olds.length;i++){ await sbDelete(olds[i].id); } }
   var r=await sbInsert({kind:'access',phone:p,payload:{code:code,name:n}});
@@ -388,32 +429,27 @@ async function renderPatient(){
     '<input id="w_note" placeholder="Комментарий (например, за визит)" style="margin-top:8px">'+
     '<button class="act y" onclick="addWallet()">Провести операцию</button></div>';
 
-  /* ===== ВИЗУАЛЬНЫЙ ПЛАН ===== */
-  var plans=patRows.filter(function(r){return r.kind==='plan'});
-  var visPl=plans.filter(function(r){return (r.payload&&r.payload.slides&&r.payload.slides.length)});
-  if(visPl.length){
-    var pl=visPl[0];
+  /* ===== ПЛАН (слайды + текст в одной записи) ===== */
+  var pl=patRows.filter(function(r){return r.kind==='plan'&&((r.payload&&r.payload.slides&&r.payload.slides.length)||(r.payload&&r.payload.items))})[0];
+  h+='<div class="subhead">План лечения у пациента</div>';
+  if(pl){
     var sl=(pl.payload&&pl.payload.slides)||[];
-    h+='<div class="subhead">Визуальный план — сейчас у пациента ('+sl.length+' слайд.)</div>';
-    h+='<div class="row">';
-    sl.forEach(function(s,i){
-      var src=(s&&s.src)?s.src:s;
-      h+='<div class="thumb"><img src="'+src+'"><button class="delbtn" onclick="delPlanSlide('+i+')">✕ Слайд '+(i+1)+'</button></div>';
-    });
-    h+='</div>';
-    h+='<button class="delbtn" style="width:100%;margin-top:10px" onclick="delAllPlans()">🗑 Удалить весь визуальный план</button>';
-  } else h+='<div class="subhead">Визуальный план</div><p class="muted">Не отправлялся.</p>';
-
-  /* ===== ТЕКСТОВЫЙ ПЛАН ===== */
-  var ptexts=patRows.filter(function(r){return r.kind==='plan'&&(r.payload&&r.payload.items)});
-  h+='<div class="subhead">Текстовый план (этапы у пациента)</div>';
-  if(ptexts.length){
-    ptexts.slice(0,3).forEach(function(r){
-      h+='<div class="slide" style="margin-top:8px"><div style="font-size:13px;white-space:pre-wrap">'+escapeHtml((r.payload&&r.payload.items)||'')+'</div>'+
-        '<div class="row"><button class="edbtn" onclick="editPlanText('+r.id+')">✎ Изменить</button>'+
-        '<button class="delbtn" onclick="delRow('+r.id+',\'текстовый план\')">✕ Удалить у пациента</button></div></div>';
-    });
-  } else h+='<p class="muted">Не отправлялся.</p>';
+    var it=(pl.payload&&pl.payload.items)||'';
+    if(sl.length){
+      h+='<div class="row">';
+      sl.forEach(function(s,i){
+        var src=(s&&s.src)?s.src:s;
+        h+='<div class="thumb"><img src="'+src+'"><button class="delbtn" onclick="delPlanSlide('+i+')">✕ Слайд '+(i+1)+'</button></div>';
+      });
+      h+='</div>';
+      h+='<button class="delbtn" style="width:100%;margin-top:10px" onclick="delAllSlides()">🗑 Удалить все слайды</button>';
+    } else h+='<p class="muted">Слайдов нет.</p>';
+    if(it){
+      h+='<div class="slide" style="margin-top:8px"><div style="font-size:13px;white-space:pre-wrap">'+escapeHtml(it)+'</div>'+
+        '<div class="row"><button class="edbtn" onclick="editPlanText()">✎ Изменить этапы</button>'+
+        '<button class="delbtn" onclick="delPlanItems()">✕ Убрать этапы (слайды останутся)</button></div></div>';
+    } else h+='<p class="muted">Этапов лечения нет.</p>';
+  } else h+='<p class="muted">План не отправлялся.</p>';
 
   /* ===== УХОД ===== */
   var cares=patRows.filter(function(r){return r.kind==='care'});
@@ -535,7 +571,6 @@ function editAppt(){
 async function sendAppt(){
   var date=$('ap_date').value, time=$('ap_time').value, title=$('ap_title').value.trim();
   if(!date){alert('Укажите дату приёма');return}
-  // старые назначения удаляем — у пациента всегда один актуальный приём
   var olds=patRows.filter(function(r){return r.kind==='appointment'});
   for(var i=0;i<olds.length;i++){ await sbDelete(olds[i].id); }
   var r=await sbInsert({kind:'appointment',phone:curPat,payload:{date:date,time:time,title:title}});
@@ -623,7 +658,7 @@ async function delTooth(id){
 
 /* --- отзывы --- */
 async function delSurvey(id){
-  if(!confirm('Удалить этот отзыв из панели врача? (Сам отзыв анонимный, пациенту он не показывается.)'))return;
+  if(!confirm('Удалить этот отзыв из панели врача?'))return;
   var r=await sbDelete(id);
   if(r.ok) renderPatient(); else alert('Не удалось удалить: '+r.err);
 }
@@ -652,40 +687,39 @@ async function delRow(id,kind){
   else alert('Не удалось удалить: '+r.err+'\n\nЕсли ошибка 401/42501 — в Supabase нужна политика DELETE (anon) для таблицы trent_data.');
 }
 
-/* --- правка текстового плана через форму --- */
-function editPlanText(id){
-  var r=patRows.find(function(x){return x.id===id}); if(!r)return;
-  editCtx={kind:'plan_text',id:id};
-  $('t_phone').value=curPat; $('t_text').value=(r.payload&&r.payload.items)||'';
+/* --- правка этапов через форму --- */
+function editPlanText(){
+  var pl=patRows.filter(function(r){return r.kind==='plan'&&(r.payload&&r.payload.items)})[0];
+  if(!pl)return;
+  editCtx={kind:'planitems'};
+  $('t_phone').value=curPat; $('t_text').value=(pl.payload&&pl.payload.items)||'';
   document.querySelector('nav button[data-t="text"]').click();
-  $('t_status').className='status'; $('t_status').textContent='Режим правки: кнопка ниже заменит план у пациента.';
+  $('t_status').className='status'; $('t_status').textContent='Режим правки: кнопка ниже заменит этапы у пациента (слайды сохранятся).';
 }
-
+async function delPlanItems(){
+  if(!confirm('Убрать этапы лечения? Слайды у пациента останутся.'))return;
+  var cur=await loadPlanPayload(curPat);
+  var r=await savePlanPayload(curPat,{slides:cur.slides,items:'',title:cur.title||'План лечения',desc:cur.desc||'План лечения'},cur.rows);
+  if(r.ok){ tgSend('Этапы лечения удалены у пациента +7 '+curPat); renderPatient(); }
+  else alert('Не удалось удалить: '+r.err);
+}
 async function delPlanSlide(idx){
   if(!confirm('Удалить слайд №'+(idx+1)+'? Он исчезнет и в приложении пациента.'))return;
-  var pl=patRows.filter(function(r){return r.kind==='plan'&&(r.payload&&r.payload.slides&&r.payload.slides.length)})[0];
-  if(!pl)return;
-  var sl=(pl.payload&&pl.payload.slides)||[];
-  sl.splice(idx,1);
-  var d=await sbDelete(pl.id);
-  if(!d.ok){alert('Не удалось удалить: '+d.err+'\n\nЕсли ошибка 401/42501 — нужна политика DELETE (anon).');return}
-  if(sl.length){
-    var ins=await sbInsert({kind:'plan',phone:curPat,payload:{slides:sl}});
-    if(!ins.ok){alert('Слайд удалён, но обновлённый план сохранить не вышло: '+ins.err);return}
-    tgSend('Слайд удалён из плана пациента +7 '+curPat+' (осталось '+sl.length+').');
-  } else tgSend('Весь визуальный план пациента +7 '+curPat+' удалён.');
-  renderPatient();
+  var cur=await loadPlanPayload(curPat);
+  cur.slides.splice(idx,1);
+  var r=await savePlanPayload(curPat,{slides:cur.slides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения'},cur.rows);
+  if(r.ok){ tgSend('Слайд удалён из плана пациента +7 '+curPat+' (осталось '+cur.slides.length+').'); renderPatient(); }
+  else alert('Не удалось удалить: '+r.err);
+}
+async function delAllSlides(){
+  if(!confirm('Удалить ВСЕ слайды визуального плана? Этапы лечения останутся.'))return;
+  var cur=await loadPlanPayload(curPat);
+  var r=await savePlanPayload(curPat,{slides:[],items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения'},cur.rows);
+  if(r.ok){ tgSend('Все слайды плана пациента +7 '+curPat+' удалены.'); renderPatient(); }
+  else alert('Не удалось удалить: '+r.err);
 }
 
-async function delAllPlans(){
-  if(!confirm('Удалить ВСЕ визуальные планы этого пациента? В приложении пациента они исчезнут.'))return;
-  var plans=patRows.filter(function(r){return r.kind==='plan'&&(r.payload&&r.payload.slides)});
-  for(var i=0;i<plans.length;i++){ await sbDelete(plans[i].id); }
-  tgSend('Весь визуальный план пациента +7 '+curPat+' удалён.');
-  renderPatient();
-}
-
-/* визуальный план */
+/* визуальный план: редактор слайдов */
 var slides=[];
 function addSlide(){
   var idx=slides.length;
@@ -700,6 +734,7 @@ function addSlide(){
     '<button class="mini tbtn" onclick="setMode('+idx+',this,\'brush\')">✎ Кисть</button>'+
     '<button class="mini tbtn" onclick="setMode('+idx+',this,\'marker\')">🖍 Маркер</button>'+
     '<button class="mini tbtn" onclick="setMode('+idx+',this,\'text\')">Т Текст</button>'+
+    '<button class="mini tbtn" onclick="setMode('+idx+',this,\'move\')">✥ Перенос</button>'+
     '<span style="margin-left:6px">'+sw+'</span></div>'+
     '<div class="pinfield" id="pinfield_'+idx+'" style="display:none">'+
     '<h3>Диагнозы по отметкам</h3>'+
@@ -707,7 +742,7 @@ function addSlide(){
     '</div>'+
     '<div class="row"><button class="mini" onclick="undoSlide('+idx+')">↩ Отменить последнее</button> <button class="mini" onclick="delSlide('+idx+',this)">✕ Удалить слайд</button></div>';
   $('slides').appendChild(d);
-  slides.push({img:null,h:0,strokes:[],canvas:null,mode:'pin',color:'#e02020'});
+  slides.push({img:null,h:0,strokes:[],canvas:null,mode:'pin',color:'#e02020',drag:null});
 }
 function clearSlides(){slides=[];$('slides').innerHTML='';}
 function delSlide(i,btn){slides[i]=null;btn.closest('.slide').remove();}
@@ -722,7 +757,7 @@ function loadSlide(inp,i){
       cv.width=Math.round(img.width*k);
       cv.style.display='block';
       document.getElementById('tools_'+i).style.display='flex';
-      slides[i]={img:img,h:Math.round(img.height*k),strokes:[],canvas:cv,mode:'pin',color:'#e02020'};
+      slides[i]={img:img,h:Math.round(img.height*k),strokes:[],canvas:cv,mode:'pin',color:'#e02020',drag:null};
       redraw(cv,slides[i]);
       bindDraw(cv,i);
     };
@@ -730,16 +765,38 @@ function loadSlide(inp,i){
   };
   rd.readAsDataURL(f);
 }
+/* поиск ближайшей метки или текста для перетаскивания */
+function hitStroke(s,x,y){
+  var best=null, bestD=40;
+  s.strokes.forEach(function(st){
+    if(st.t==='pin'||st.t==='text'){
+      var d=Math.hypot(st.x-x,st.y-y);
+      if(d<bestD){bestD=d;best=st;}
+    }
+  });
+  return best;
+}
 function bindDraw(cv,i){
   var start=null, moving=null;
   cv.onpointerdown=function(e){
     if(cv.setPointerCapture)try{cv.setPointerCapture(e.pointerId)}catch(x){}
     start=pos(e,cv); moving=null;
+    var s=slides[i]; if(!s)return;
+    if(s.mode==='move'){
+      s.drag=hitStroke(s,start.x,start.y);
+      if(s.drag) redraw(cv,s);
+    }
   };
   cv.onpointermove=function(e){
+    var s=slides[i]; if(!s)return;
+    var p=pos(e,cv);
+    if(s.mode==='move'&&s.drag){
+      s.drag.x=Math.max(0,Math.min(p.x,cv.width));
+      s.drag.y=Math.max(0,Math.min(p.y,s.h));
+      redraw(cv,s);
+      return;
+    }
     if(!start)return;
-    var p=pos(e,cv), s=slides[i];
-    if(!s)return;
     if(s.mode==='arrow'){
       s.preview={t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y};
       redraw(cv,s);
@@ -751,17 +808,23 @@ function bindDraw(cv,i){
     }
   };
   cv.onpointerup=function(e){
+    var s=slides[i];
+    if(s&&s.drag){
+      renderPinFields(i);
+      s.drag=null; redraw(cv,s);
+      start=null; moving=null; return;
+    }
     if(!start)return;
-    var p=pos(e,cv), s=slides[i];
+    var p=pos(e,cv);
     if(s){
       if(s.mode==='pin'){
         if(p.y>s.h+2){start=null;moving=null;return}
         var n=1;
         s.strokes.forEach(function(z){ if(z.t==='pin') n++; });
-        s.strokes.push({t:'pin',c:s.color,x:p.x,y:p.y,txt:'',n:n});
+        s.strokes.push({t:'pin',c:s.color,x:p.x,y:Math.min(p.y,s.h),txt:'',n:n});
         renderPinFields(i);
-        var lastInput=document.getElementById('pin_val_'+i+'_'+n);
-        if(lastInput)lastInput.focus();
+        var lastSel=document.getElementById('pin_sel_'+i+'_'+n);
+        if(lastSel)lastSel.focus();
       }else if(s.mode==='arrow'){
         if(Math.hypot(p.x-start.x,p.y-start.y)>8) s.strokes.push({t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y});
       }else if(s.mode==='brush'||s.mode==='marker'){
@@ -769,7 +832,7 @@ function bindDraw(cv,i){
       }else if(s.mode==='text'){
         if(p.y>s.h+2){start=null;moving=null;return}
         var txt2=prompt('Текст для отметки на фото:');
-        if(txt2) s.strokes.push({t:'text',c:s.color,x:p.x,y:p.y,txt:txt2});
+        if(txt2) s.strokes.push({t:'text',c:s.color,x:p.x,y:Math.min(p.y,s.h),txt:txt2});
       }
       s.preview=null; redraw(cv,s);
     }
@@ -779,26 +842,67 @@ function bindDraw(cv,i){
 function pinsSorted(s){
   return s.strokes.filter(function(z){return z.t==='pin'}).sort(function(a,b){return a.n-b.n});
 }
+/* ===== ДИАГНОЗЫ: список + свой вариант + «запомнить» ===== */
 function renderPinFields(i){
   var s=slides[i]; if(!s)return;
   var list=document.getElementById('pinlist_'+i); if(!list)return;
   var pins=pinsSorted(s);
   if(!pins.length){ document.getElementById('pinfield_'+i).style.display='none'; list.innerHTML=''; return; }
   document.getElementById('pinfield_'+i).style.display='block';
+  var all=diagsAll();
   var h='';
   pins.forEach(function(p){
+    var txt=p.txt||'';
+    var isPreset=all.indexOf(txt)>=0;
+    var isCustom=txt&&!isPreset;
+    var sel='<select id="pin_sel_'+i+'_'+p.n+'" onchange="setPinDiag('+i+','+p.n+',this.value)">'+
+      '<option value="">— выберите диагноз —</option>';
+    all.forEach(function(d){
+      sel+='<option value="'+d+'"'+(txt===d?' selected':'')+'>'+d+'</option>';
+    });
+    sel+='<option value="__custom__"'+(isCustom?' selected':'')+'>Свой диагноз…</option>';
+    sel+='</select>';
+    var inp='<input id="pin_custom_'+i+'_'+p.n+'" value="'+String(txt).replace(/"/g,'&quot;')+'" placeholder="Впишите свой диагноз" style="display:'+(isCustom?'block':'none')+'" oninput="setPinText('+i+','+p.n+',this.value)">';
+    var rem='<button class="pindel" title="Добавить свой вариант в список насовсем" style="color:#1c6b2f;display:'+(isCustom?'inline-block':'none')+'" id="pin_rem_'+i+'_'+p.n+'" onclick="rememberDiag('+i+','+p.n+')">✚</button>';
     h+='<div class="pinrow">'+
       '<span class="pinnum" style="background:'+p.c+'">'+p.n+'</span>'+
-      '<input id="pin_val_'+i+'_'+p.n+'" value="'+String(p.txt||'').replace(/"/g,'&quot;')+'" placeholder="Диагноз для отметки №'+p.n+'" oninput="setPinText('+i+','+p.n+',this.value)">'+
+      sel+inp+rem+
       '<button class="pindel" title="Удалить отметку №'+p.n+'" onclick="delPin('+i+','+p.n+')">✕</button>'+
       '</div>';
   });
   list.innerHTML=h;
 }
+/* выбор из списка или переход к свободному вводу */
+function setPinDiag(i,n,val){
+  var s=slides[i]; if(!s)return;
+  var inp=document.getElementById('pin_custom_'+i+'_'+n);
+  var rem=document.getElementById('pin_rem_'+i+'_'+n);
+  if(val==='__custom__'){
+    if(inp){inp.style.display='block';inp.focus();}
+    if(rem)rem.style.display='inline-block';
+    s.strokes.forEach(function(z){ if(z.t==='pin'&&z.n===n) z.txt=inp?inp.value.trim():''; });
+  }else{
+    if(inp)inp.style.display='none';
+    if(rem)rem.style.display='none';
+    s.strokes.forEach(function(z){ if(z.t==='pin'&&z.n===n) z.txt=val; });
+  }
+  redraw(s.canvas,s);
+}
 function setPinText(i,n,val){
   var s=slides[i]; if(!s)return;
   s.strokes.forEach(function(z){ if(z.t==='pin'&&z.n===n) z.txt=val; });
   redraw(s.canvas,s);
+}
+function rememberDiag(i,n){
+  var s=slides[i]; if(!s)return;
+  var pin=null;
+  s.strokes.forEach(function(z){ if(z.t==='pin'&&z.n===n) pin=z; });
+  var d=(pin&&pin.txt||'').trim();
+  if(!d){alert('Сначала впишите свой диагноз в поле ввода');return}
+  diagRemember(d);
+  renderPinFields(i);
+  var sel=document.getElementById('pin_sel_'+i+'_'+n);
+  if(sel)sel.value=d;
 }
 function delPin(i,n){
   var s=slides[i]; if(!s)return;
@@ -808,7 +912,7 @@ function delPin(i,n){
 }
 function setMode(i,btn,m){
   var s=slides[i]; if(!s)return;
-  s.mode=m; s.preview=null;
+  s.mode=m; s.preview=null; s.drag=null;
   var row=document.getElementById('tools_'+i);
   if(row){row.querySelectorAll('.tbtn').forEach(function(b){b.classList.remove('on')}); btn.classList.add('on');}
   if(s.canvas&&s.img) redraw(s.canvas,s);
@@ -882,6 +986,7 @@ function redraw(cv,sl){
   sl.strokes.forEach(function(s){ if(s.t!=='pin') drawStroke(ctx,s); });
   pins.forEach(function(s){ drawPin(ctx,s,cv.width,sl.h); });
   if(sl.preview&&sl.preview.t!=='pin') drawStroke(ctx,sl.preview);
+  if(sl.drag&&sl.drag.t==='pin') drawPin(ctx,sl.drag,cv.width,sl.h);
   if(pins.length){
     ctx.fillStyle='#fff'; ctx.fillRect(0,sl.h,cv.width,legendH);
     ctx.strokeStyle='#eadfc6'; ctx.beginPath();ctx.moveTo(0,sl.h+0.5);ctx.lineTo(cv.width,sl.h+0.5);ctx.stroke();
@@ -919,16 +1024,19 @@ async function sendVisual(){
   var active=slides.filter(Boolean).filter(function(x){return x.img});
   if(!active.length){s.className='status err';s.textContent='Добавьте хотя бы один слайд с фото';return}
   s.className='status'; s.textContent='Отправляю...';
-  var out=[];
+  var fresh=[];
   for(var i=0;i<active.length;i++){
     var data=active[i].canvas.toDataURL('image/jpeg',0.75);
     var up=await uploadPhoto(data,'plan-'+p+'-'+Date.now()+'-'+i+'.jpg');
-    out.push({src:up||data});
+    fresh.push({src:up||data});
   }
-  var r=await sbInsert({kind:'plan',phone:p,payload:{slides:out}});
+  var cur=await loadPlanPayload(p);
+  var finalSlides=$('v_replace').checked ? fresh : cur.slides.concat(fresh);
+  var r=await savePlanPayload(p,{slides:finalSlides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения'},cur.rows);
   if(r.ok){
-    s.textContent='✓ План отправлен ('+out.length+' слайдов). У пациента появится через несколько секунд.';
-    tgSend('Визуальный план лечения для +7 '+p+' отправлен в приложение пациента ('+out.length+' слайдов).');
+    s.textContent='✓ План отправлен ('+fresh.length+' новых, всего '+finalSlides.length+' слайдов). У пациента обновится через несколько секунд.';
+    clearSlides();
+    tgSend('Визуальный план для +7 '+p+(($('v_replace').checked)?' заменён':' дополнен')+' ('+finalSlides.length+' слайдов).');
   }else{s.className='status err';s.textContent='✗ Ошибка отправки: '+r.err;}
 }
 
@@ -963,7 +1071,6 @@ async function sendDoc(){
     if(!up){ if(s){s.className='status err'; s.textContent='✗ Файл не загрузился: проверьте бакет docs (или photos) в Supabase и политики Storage.';} return; }
     link=up; text='';
   }
-  // при правке: подписи старого документа сбрасываем, сам документ удаляем
   var wasEdit=(editCtx&&editCtx.kind==='docs');
   if(wasEdit){
     var olds=patRows.filter(function(r){return r.kind==='docsign'&&String((r.payload||{}).doc_id)===String(editCtx.id)});
@@ -996,15 +1103,15 @@ async function delDoc(id){
 async function sendText(){
   var p=digits($('t_phone').value), t=$('t_text').value.trim(), s=$('t_status');
   if(p.length!==10||!t){s.className='status err';s.textContent='Заполните телефон и текст';return}
-  var wasEdit=(editCtx&&editCtx.kind==='plan_text');
-  if(wasEdit){ await sbDelete(editCtx.id); }
-  var r=await sbInsert({kind:'plan',phone:p,payload:{title:'Текстовый план',desc:'План лечения',items:t}});
+  var wasEdit=(editCtx&&editCtx.kind==='planitems');
+  var cur=await loadPlanPayload(p);
+  var r=await savePlanPayload(p,{slides:cur.slides,items:t,title:'Текстовый план',desc:cur.desc||'План лечения'},cur.rows);
   if(r.ok){
     editCtx=null;
     s.className='status';
-    s.textContent=wasEdit?'✓ План обновлён.':'✓ Отправлено. У пациента появится в разделе «План» через несколько секунд.';
+    s.textContent=wasEdit?'✓ Этапы обновлены (слайды сохранены).':'✓ Отправлено. У пациента появится в разделе «План» через несколько секунд.';
     $('t_text').value='';
-    tgSend('Текстовый план лечения для +7 '+p+(wasEdit?' обновлён':' отправлен')+' в приложение пациента.');
+    tgSend('Текстовый план для +7 '+p+(wasEdit?' обновлён':' отправлен')+' в приложение пациента.');
   }
   else{editCtx=null; s.className='status err'; s.textContent='✗ Ошибка: '+r.err;}
 }
@@ -1032,7 +1139,6 @@ function msgPressStart(id,el,from){
     msgPressCancel();
     delChatMsg(id);
   },600);
-  // одиночный тап по своему сообщению — правка (если удержание не сработало)
   el._tapT=setTimeout(function(){ if(chatPressedEl===el){ msgPressCancel(); if(from==='doctor') editChatMsg(id); } },700);
 }
 function msgPressCancel(){
@@ -1040,7 +1146,6 @@ function msgPressCancel(){
   if(chatPressedEl){chatPressedEl.classList.remove('pressed');chatPressedEl=null;}
 }
 async function editChatMsg(id){
-  var r=patRowsForChat? null:null; // заглушка не нужна: берём из общего запроса ниже
   var rows=await sbQuery('id=eq.'+id+'&select=*');
   if(!rows||!rows.length)return;
   var old=(rows[0].payload||{}).text||'';
