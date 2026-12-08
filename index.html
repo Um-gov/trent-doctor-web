@@ -422,9 +422,11 @@ async function renderPatient(){
   } else h+='<p class="muted">Документов нет.</p>';
   h+='<div class="slide"><label>Отправить документ пациенту</label>'+
     '<input id="d_title" placeholder="Название (например, Согласие на лечение)">'+
-    '<textarea id="d_text" placeholder="Текст документа (или вставьте ссылку ниже)" style="min-height:70px"></textarea>'+
-    '<input id="d_link" placeholder="Ссылка на PDF, если документ как файл">'+
-    '<button class="act y" onclick="sendDoc()">Отправить документ</button></div>';
+    '<input id="d_file" type="file" accept=".pdf,image/*,.doc,.docx" style="margin-top:8px">'+
+    '<textarea id="d_text" placeholder="Или текст документа (если без файла и без ссылки)" style="min-height:70px"></textarea>'+
+    '<input id="d_link" placeholder="Или ссылка на файл в интернете">'+
+    '<button class="act y" onclick="sendDoc()">Отправить документ</button>'+
+    '<div id="d_status"></div></div>';
 
   /* ===== ОТЗЫВЫ (ОПРОС) ===== */
   var srv=patRows.filter(function(r){return r.kind==='survey'});
@@ -516,13 +518,47 @@ async function delWallet(id){
   if(r.ok) renderPatient(); else alert('Не удалось удалить: '+r.err);
 }
 
+/* --- загрузка файла документа в Storage --- */
+async function uploadDocFile(file){
+  var c=sbCfg(); if(!c.url||!c.key) return null;
+  var ext=((file.name||'doc').split('.').pop()||'bin').toLowerCase();
+  var name='doc-'+curPat+'-'+Date.now()+'.'+ext;
+  var buckets=['docs','photos'];
+  for(var i=0;i<buckets.length;i++){
+    try{
+      var res=await fetch(c.url+'/storage/v1/object/'+buckets[i]+'/'+name,{
+        method:'POST',
+        headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':file.type||'application/octet-stream'},
+        body:file
+      });
+      if(res.ok) return c.url+'/storage/v1/object/public/'+buckets[i]+'/'+name;
+    }catch(e){}
+  }
+  return null;
+}
+
 /* --- документы --- */
 async function sendDoc(){
   var title=$('d_title').value.trim(), text=$('d_text').value.trim(), link=$('d_link').value.trim();
-  if(!title||(!text&&!link)){alert('Укажите название и текст или ссылку');return}
+  var file=$('d_file') ? $('d_file').files[0] : null;
+  if(!title){alert('Укажите название документа');return}
+  if(!file && !text && !link){alert('Приложите файл, введите текст или ссылку');return}
+  var s=$('d_status'); if(s){s.className='muted'; s.textContent='Загружаю файл...';}
+  if(file){
+    var up=await uploadDocFile(file);
+    if(!up){ if(s){s.className='status err'; s.textContent='✗ Файл не загрузился: проверьте бакет docs (или photos) в Supabase и политики Storage.';} return; }
+    link=up; text='';
+  }
   var r=await sbInsert({kind:'docs',phone:curPat,payload:{title:title,text:text,link:link,ts:Date.now()}});
-  if(r.ok){ $('d_title').value='';$('d_text').value='';$('d_link').value=''; tgSend('Пациенту +7 '+curPat+' отправлен документ «'+title+'».'); renderPatient(); }
-  else alert('Не удалось отправить документ: '+r.err);
+  if(r.ok){
+    $('d_title').value=''; $('d_text').value=''; $('d_link').value='';
+    if($('d_file')) $('d_file').value='';
+    if(s){s.className='status'; s.textContent='✓ Документ отправлен. У пациента появится через несколько секунд.';}
+    tgSend('Пациенту +7 '+curPat+' отправлен документ «'+title+'».');
+    renderPatient();
+  }else{
+    if(s){s.className='status err'; s.textContent='✗ Ошибка: '+r.err;}
+  }
 }
 async function delDoc(id){
   if(!confirm('Удалить документ? Он исчезнет и у пациента (вместе с его подписью).'))return;
