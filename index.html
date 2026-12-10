@@ -44,7 +44,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .pinfield h3{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:10px 0 4px}
 .pinrow{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
 .pinnum{width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.pinrow input,.pinrow select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5;font-size:17px}
+.pinrow input,.pinrow select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5;font-size:19px}
 .pindel{padding:4px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:13px;flex-shrink:0}
 .pat-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #eadfc6;border-radius:10px;padding:12px;margin-top:10px;background:#fffdf6;cursor:pointer}
 .pat-row:hover{border-color:#cbbf9d}
@@ -247,7 +247,7 @@ async function tgSend(text){
   }catch(e){}
 }
 
-/* ===== ЕДИНЫЙ ПЛАН: слайды + этапы в одной записи ===== */
+/* ===== ЕДИНЫЙ ПЛАН: слайды + этапы + сумма в одной записи ===== */
 async function loadPlanPayload(p){
   var rows=await sbQuery('phone=eq.'+p+'&kind=eq.plan&order=created_at.desc&limit=20&select=*');
   var slides=[],items='',title='',desc='',total='';
@@ -739,7 +739,7 @@ function editPlanText(){
 async function delPlanItems(){
   if(!confirm('Убрать этапы лечения? Слайды у пациента останутся.'))return;
   var cur=await loadPlanPayload(curPat);
-  var r=await savePlanPayload(curPat,{slides:cur.slides,items:'',title:cur.title||'План лечения',desc:cur.desc||'План лечения'},cur.rows);
+  var r=await savePlanPayload(curPat,{slides:cur.slides,items:'',title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total},cur.rows);
   if(r.ok){ tgSend('Этапы лечения удалены у пациента +7 '+curPat); renderPatient(); }
   else alert('Не удалось удалить: '+r.err);
 }
@@ -1026,8 +1026,8 @@ function drawStroke(ctx,s){
 }
 function redraw(cv,sl){
   var pins=pinsSorted(sl);
-  // строка легенды стала выше: 52px на отметку вместо 36px
-  var legendH=pins.length?pins.length*52+18:0;
+  // строка легенды: 64px на отметку, чтобы вместить крупный текст
+  var legendH=pins.length?pins.length*64+20:0;
   var newH=sl.h+legendH;
   if(cv.height!==newH) cv.height=newH;
   var ctx=cv.getContext('2d');
@@ -1041,17 +1041,17 @@ function redraw(cv,sl){
     ctx.fillStyle='#fff'; ctx.fillRect(0,sl.h,cv.width,legendH);
     ctx.strokeStyle='#eadfc6'; ctx.beginPath();ctx.moveTo(0,sl.h+0.5);ctx.lineTo(cv.width,sl.h+0.5);ctx.stroke();
     pins.forEach(function(p,i){
-      var yy=sl.h+12+i*52;
-      // крупный кружок с номером
+      var yy=sl.h+14+i*64;
+      // кружок с номером крупнее
       ctx.fillStyle=p.c;
-      ctx.beginPath();ctx.arc(30,yy+18,18,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#fff';ctx.font='bold 20px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(p.n,30,yy+18);
-      // крупный текст диагноза
-      ctx.fillStyle='#1a1a1a';ctx.font='24px "Times New Roman", serif';ctx.textAlign='left';
+      ctx.beginPath();ctx.arc(34,yy+22,22,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='bold 24px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(p.n,34,yy+22);
+      // диагноз 30 пунктов — видно и врачу, и пациенту
+      ctx.fillStyle='#1a1a1a';ctx.font='30px "Times New Roman", serif';ctx.textAlign='left';
       var t=p.txt||'(без диагноза)';
-      if(t.length>34)t=t.slice(0,34)+'…';
-      ctx.fillText(t,60,yy+19);
+      if(t.length>28)t=t.slice(0,28)+'…';
+      ctx.fillText(t,68,yy+23);
     });
   }
 }
