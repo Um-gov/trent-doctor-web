@@ -44,7 +44,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .pinfield h3{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:10px 0 4px}
 .pinrow{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
 .pinnum{width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.pinrow input,.pinrow select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5}
+.pinrow input,.pinrow select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5;font-size:17px}
 .pindel{padding:4px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:13px;flex-shrink:0}
 .pat-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #eadfc6;border-radius:10px;padding:12px;margin-top:10px;background:#fffdf6;cursor:pointer}
 .pat-row:hover{border-color:#cbbf9d}
@@ -90,7 +90,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <label class="replabel"><input type="checkbox" id="v_replace"> Заменить план вместо добавления (иначе новые слайды допишутся к текущим)</label>
 <button class="act" onclick="sendVisual()">Отправить план</button>
 <div id="v_status"></div>
-<p class="muted">Загрузите фото, поставьте метку — под фото появится строка с выпадающим списком диагнозов. Свой вариант — пункт «Свой диагноз…», а кнопка «✚» добавит его в список насовсем. Инструмент «✥ Перенос» двигает метки и текст по фото до отправки.</p>
+<p class="muted">Загрузите фото, поставьте метку — под фото появится строка с выпадающим списком диагнозов. Свой вариант — пункт «Свой диагноз…», а кнопка «✚» добавит его в список насовсем. Инструмент «✥ Перенос» двигает метки и текст по фото до отправки. Диагнозы на фото крупные — хорошо видны и у пациента.</p>
 </div>
 </section>
 
@@ -104,7 +104,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <div id="t_total" class="total-box"></div>
 <button class="act" onclick="sendText()">Отправить план</button>
 <div id="t_status"></div>
-<p class="muted">Строки вида «Название - цена» у пациента превратятся в этапы лечения. Сумма считается автоматически — берётся последнее число в строке, поэтому номер зуба в сумму не попадёт. Визуальные слайды при этом сохраняются.</p>
+<p class="muted">Строки вида «Название - цена» у пациента превратятся в этапы лечения. Сумма считается автоматически — берётся последнее число в строке, поэтому номер зуба в сумму не попадёт. Визуальные слайды при этом сохраняются, у пациента они сверху, а этапы с итогом — снизу.</p>
 </div>
 </section>
 
@@ -250,15 +250,16 @@ async function tgSend(text){
 /* ===== ЕДИНЫЙ ПЛАН: слайды + этапы в одной записи ===== */
 async function loadPlanPayload(p){
   var rows=await sbQuery('phone=eq.'+p+'&kind=eq.plan&order=created_at.desc&limit=20&select=*');
-  var slides=[],items='',title='',desc='';
+  var slides=[],items='',title='',desc='',total='';
   (rows||[]).forEach(function(r){
     var pl=r.payload||{};
     if(!slides.length&&Array.isArray(pl.slides)) slides=pl.slides;
     if(!items&&pl.items) items=pl.items;
     if(!title&&pl.title) title=pl.title;
     if(!desc&&pl.desc) desc=pl.desc;
+    if(!total&&pl.total) total=pl.total;
   });
-  return {slides:slides,items:items,title:title,desc:desc,rows:rows||[]};
+  return {slides:slides,items:items,title:title,desc:desc,total:total,rows:rows||[]};
 }
 async function savePlanPayload(p,payload,oldRows){
   for(var i=0;i<oldRows.length;i++){ await sbDelete(oldRows[i].id); }
@@ -267,8 +268,7 @@ async function savePlanPayload(p,payload,oldRows){
 
 /* ===== АВТОСУММА ПО ЦЕНАМ =====
    Берём ПОСЛЕДНЕЕ число в каждой строке — так номер зуба «36»
-   и порядковый номер «1.» в сумму не попадают.
-   Понимает «45 000», «45000», «45,000», «15 000 ₽», «75000 руб.» */
+   и порядковый номер «1.» в сумму не попадают. */
 function parsePrices(text){
   var total=0;
   (text||'').split(/\r?\n/).forEach(function(line){
@@ -747,14 +747,14 @@ async function delPlanSlide(idx){
   if(!confirm('Удалить слайд №'+(idx+1)+'? Он исчезнет и в приложении пациента.'))return;
   var cur=await loadPlanPayload(curPat);
   cur.slides.splice(idx,1);
-  var r=await savePlanPayload(curPat,{slides:cur.slides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения'},cur.rows);
+  var r=await savePlanPayload(curPat,{slides:cur.slides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total},cur.rows);
   if(r.ok){ tgSend('Слайд удалён из плана пациента +7 '+curPat+' (осталось '+cur.slides.length+').'); renderPatient(); }
   else alert('Не удалось удалить: '+r.err);
 }
 async function delAllSlides(){
   if(!confirm('Удалить ВСЕ слайды визуального плана? Этапы лечения останутся.'))return;
   var cur=await loadPlanPayload(curPat);
-  var r=await savePlanPayload(curPat,{slides:[],items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения'},cur.rows);
+  var r=await savePlanPayload(curPat,{slides:[],items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total},cur.rows);
   if(r.ok){ tgSend('Все слайды плана пациента +7 '+curPat+' удалены.'); renderPatient(); }
   else alert('Не удалось удалить: '+r.err);
 }
@@ -1026,7 +1026,8 @@ function drawStroke(ctx,s){
 }
 function redraw(cv,sl){
   var pins=pinsSorted(sl);
-  var legendH=pins.length?pins.length*36+14:0;
+  // строка легенды стала выше: 52px на отметку вместо 36px
+  var legendH=pins.length?pins.length*52+18:0;
   var newH=sl.h+legendH;
   if(cv.height!==newH) cv.height=newH;
   var ctx=cv.getContext('2d');
@@ -1040,15 +1041,17 @@ function redraw(cv,sl){
     ctx.fillStyle='#fff'; ctx.fillRect(0,sl.h,cv.width,legendH);
     ctx.strokeStyle='#eadfc6'; ctx.beginPath();ctx.moveTo(0,sl.h+0.5);ctx.lineTo(cv.width,sl.h+0.5);ctx.stroke();
     pins.forEach(function(p,i){
-      var yy=sl.h+10+i*36;
+      var yy=sl.h+12+i*52;
+      // крупный кружок с номером
       ctx.fillStyle=p.c;
-      ctx.beginPath();ctx.arc(26,yy+9,13,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#fff';ctx.font='bold 14px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(p.n,26,yy+9);
-      ctx.fillStyle='#1a1a1a';ctx.font='15px "Times New Roman", serif';ctx.textAlign='left';
+      ctx.beginPath();ctx.arc(30,yy+18,18,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='bold 20px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(p.n,30,yy+18);
+      // крупный текст диагноза
+      ctx.fillStyle='#1a1a1a';ctx.font='24px "Times New Roman", serif';ctx.textAlign='left';
       var t=p.txt||'(без диагноза)';
-      if(t.length>52)t=t.slice(0,52)+'…';
-      ctx.fillText(t,48,yy+10);
+      if(t.length>34)t=t.slice(0,34)+'…';
+      ctx.fillText(t,60,yy+19);
     });
   }
 }
@@ -1081,7 +1084,7 @@ async function sendVisual(){
   }
   var cur=await loadPlanPayload(p);
   var finalSlides=$('v_replace').checked ? fresh : cur.slides.concat(fresh);
-  var r=await savePlanPayload(p,{slides:finalSlides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения'},cur.rows);
+  var r=await savePlanPayload(p,{slides:finalSlides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total},cur.rows);
   if(r.ok){
     s.textContent='✓ План отправлен ('+fresh.length+' новых, всего '+finalSlides.length+' слайдов). У пациента обновится через несколько секунд.';
     clearSlides();
