@@ -13,7 +13,6 @@ header h1{font-size:18px;letter-spacing:.5px}
 nav{display:flex;background:#fff;border-bottom:1px solid #e5dcc8;overflow-x:auto;padding:0 8px;position:sticky;top:0;z-index:5}
 nav button{padding:14px 10px;border:none;background:none;font-family:inherit;font-weight:bold;letter-spacing:.5px;color:#9a8f76;cursor:pointer;border-bottom:3px solid transparent;text-transform:uppercase;font-size:12px;white-space:nowrap}
 nav button.on{color:#111;border-bottom-color:#f2d06b}
-/* ПОЛОСА ВЫБОРА ПАЦИЕНТА */
 #patbar{background:#111;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:6}
 #patbar .lbl{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#cfc4a8;white-space:nowrap}
 #patbar select{flex:1;padding:10px;border:none;border-radius:8px;font-family:inherit;font-size:14px;background:#fff;color:#111}
@@ -31,7 +30,6 @@ button.act.y{background:#f2d06b;color:#111}
 button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radius:6px;background:#fff;cursor:pointer;font-family:inherit;margin-top:8px}
 .status{margin-top:12px;font-size:14px;padding:10px;border-radius:8px;background:#eef7ee;color:#1c6b2f}
 .status.err{background:#fdeeee;color:#a02020}
-/* СТРОКА «ПОЛУЧАТЕЛЬ» */
 .pat-target{padding:10px 12px;border:1px dashed #cbbf9d;border-radius:8px;background:#fffdf6;font-size:14px;margin:10px 0;color:#6b6353;font-style:italic}
 .pat-target b{color:#111;font-style:normal}
 .total-box{margin-top:12px;padding:14px;border-radius:10px;background:#f2d06b;font-weight:bold;font-size:18px;text-align:right;display:none}
@@ -84,7 +82,6 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <button data-t="settings">Настройки</button>
 </nav>
 
-<!-- ВЫБОР ПАЦИЕНТА: один на все отправки -->
 <div id="patbar">
 <span class="lbl">Пациент</span>
 <select id="sel_patient" onchange="setCurPhone(this.value)"><option value="">— выберите из списка —</option></select>
@@ -260,7 +257,7 @@ async function tgSend(text){
 }
 
 /* ===== ВЫБРАННЫЙ ПАЦИЕНТ ===== */
-var patOptions=[]; // [{p:телефон, name:имя}]
+var patOptions=[];
 function curPhone(){ return localStorage.getItem(LSK.pat)||''; }
 function setCurPhone(p){
   p=digits(p);
@@ -278,7 +275,6 @@ function updatePatTargets(){
     var el=$(id); if(!el)return;
     el.innerHTML=curPhone()?('Получатель: <b>'+escapeHtml(patLabel(curPhone()))+'</b>'):'Сначала выберите пациента в полосе сверху';
   });
-  /* подставим выбранного пациента в поле выдачи кода, если там пусто */
   var ap=$('a_phone');
   if(ap&&curPhone()&&!ap.value.trim()) ap.value=curPhone();
 }
@@ -304,7 +300,6 @@ async function loadPatientOptions(){
   }
   updatePatTargets();
 }
-/* выбрать пациента и перейти на нужную вкладку (из карточки пациента) */
 function pickPatient(p,tab){
   setCurPhone(p);
   updatePatTargets();
@@ -477,7 +472,6 @@ async function loadPatients(){
       '</div>';
   });
   $('pat_list').innerHTML=h;
-  /* заодно обновим список в полосе выбора */
   patOptions=[];
   Object.keys(byPhone).forEach(function(p){ patOptions.push({p:p,name:patName(byPhone[p])}); });
   var sel=$('sel_patient');
@@ -508,7 +502,6 @@ async function renderPatient(){
   var h='<h2 style="margin-top:4px">'+escapeHtml(name||('Пациент +7 '+curPat))+'</h2>';
   h+='<div class="pat-info">Телефон: +7 '+curPat+'</div>';
 
-  /* БЫСТРЫЙ ВЫБОР: выбрать пациента и сразу перейти к нужной отправке */
   h+='<div class="row" style="margin-top:10px">'+
     '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'visual\')">→ Визуальный план</button>'+
     '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'text\')">→ Текстовый план</button>'+
@@ -681,6 +674,22 @@ async function renderPatient(){
 function fmt(n){ n=Math.round(Math.abs(Number(n)||0)); return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
 function fmtDate(s){ return s?new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):''; }
 function gotoChat(){ pickPatient(curPat,'chat'); }
+
+/* --- начисление/списание бонусов (восстановлено) --- */
+async function addWallet(){
+  var dir=$('w_dir').value;
+  var sum=Math.round(Number($('w_sum').value));
+  var note=$('w_note').value.trim();
+  if(!sum){alert('Введите сумму');return}
+  var delta=dir==='-'?-sum:sum;
+  var r=await sbInsert({kind:'wallet',phone:curPat,payload:{delta:delta,note:note||(delta>0?'Начисление':'Списание'),ts:Date.now()}});
+  if(r.ok){
+    $('w_sum').value=''; $('w_note').value='';
+    tgSend('Пациенту +7 '+curPat+(delta>0?' начислено ':' списано ')+fmt(sum)+' ₽'+(note?' ('+note+')':''));
+    renderPatient();
+  }
+  else alert('Не удалось провести операцию: '+r.err+'\n\nЕсли ошибка 401/42501 — в Supabase нужна политика INSERT (anon) для таблицы trent_data.');
+}
 
 /* --- приём: правка, отмена --- */
 function editAppt(){
@@ -888,8 +897,6 @@ function loadSlide(inp,i){
   };
   rd.readAsDataURL(f);
 }
-/* поиск ближайшей метки или текста для перетаскивания.
-   Считаем расстояние до того места, где кружок реально нарисован. */
 function pinPos(st,w,h){
   var r=16;
   var cx=Math.max(r+6,Math.min(st.x,w-r-6));
@@ -1109,7 +1116,6 @@ function drawStroke(ctx,s){
 }
 function redraw(cv,sl){
   var pins=pinsSorted(sl);
-  // строка легенды: 64px на отметку, чтобы вместить крупный текст
   var legendH=pins.length?pins.length*64+20:0;
   var newH=sl.h+legendH;
   if(cv.height!==newH) cv.height=newH;
@@ -1125,12 +1131,10 @@ function redraw(cv,sl){
     ctx.strokeStyle='#eadfc6'; ctx.beginPath();ctx.moveTo(0,sl.h+0.5);ctx.lineTo(cv.width,sl.h+0.5);ctx.stroke();
     pins.forEach(function(p,i){
       var yy=sl.h+14+i*64;
-      // кружок с номером крупнее
       ctx.fillStyle=p.c;
       ctx.beginPath();ctx.arc(34,yy+22,22,0,Math.PI*2);ctx.fill();
       ctx.fillStyle='#fff';ctx.font='bold 24px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText(p.n,34,yy+22);
-      // диагноз 30 пунктов — видно и врачу, и пациенту
       ctx.fillStyle='#1a1a1a';ctx.font='30px "Times New Roman", serif';ctx.textAlign='left';
       var t=p.txt||'(без диагноза)';
       if(t.length>28)t=t.slice(0,28)+'…';
@@ -1194,7 +1198,7 @@ async function uploadDocFile(file){
   return null;
 }
 
-/* --- документы: отправка и правка (работает из карточки пациента) --- */
+/* --- документы: отправка и правка --- */
 async function sendDoc(){
   if(!curPat){alert('Сначала откройте карточку пациента');return}
   var title=$('d_title').value.trim(), text=$('d_text').value.trim(), link=$('d_link').value.trim();
