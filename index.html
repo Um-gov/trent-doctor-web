@@ -617,11 +617,23 @@ async function renderPatient(){
     });
   } else h+='<p class="muted">Пациент пока ничего не оценивал.</p>';
 
-  /* ===== ИСТОРИЯ ПО ЗУБАМ ===== */
+  /* ===== ИСТОРИЯ ПО ЗУБАМ + ЗДОРОВЬЕ ===== */
   var teeth=patRows.filter(function(r){return r.kind==='tooth'});
-  h+='<div class="subhead">История по зубам</div>';
+  /* здоровье: последний статус каждого зуба; «в плане» и «требует лечения» — нездоровые;
+     гигиена добавляет +5%; нет записи — зуб здоров */
+  (function(){
+    var latest={}; var hyg=false;
+    teeth.forEach(function(r){
+      var p=r.payload||{};
+      if(p.state==='hygiene'){hyg=true;return;}
+      var n=String(p.num||''); if(n&&!latest[n]) latest[n]=p.state||'plan';
+    });
+    var bad=0; Object.keys(latest).forEach(function(k){ var st=latest[k]; if(st==='sick'||st==='plan') bad++; });
+    var hp=Math.min(100,Math.round((32-bad)/32*100)+(hyg?5:0));
+    h+='<div class="subhead">История по зубам · здоровье '+hp+'% (здоровых '+(32-bad)+' из 32'+(hyg?' · гигиена +5%':'')+')</div>';
+  })();
   if(teeth.length){
-    var lbl={healed:'Вылечен',plan:'В плане',sick:'Требует лечения'};
+    var lbl={healed:'Вылечен',plan:'В плане',sick:'Требует лечения',hygiene:'Гигиена проведена'};
     teeth.slice(0,10).forEach(function(r){
       var p=r.payload||{};
       h+='<div class="trow"><div><b>Зуб '+escapeHtml(String(p.num||'—'))+'</b> · '+escapeHtml(lbl[p.state]||p.state||'')+
@@ -630,10 +642,10 @@ async function renderPatient(){
         '<div><button class="edbtn" onclick="editTooth('+r.id+')">✎</button> '+
         '<button class="delbtn" onclick="delTooth('+r.id+')">✕</button></div></div>';
     });
-  } else h+='<p class="muted">Записей по зубам нет.</p>';
+  } else h+='<p class="muted">Записей по зубам нет. Пока их нет, все зубы у пациента считаются здоровыми (100%).</p>';
   h+='<div class="slide"><label>Добавить запись по зубу</label>'+
     '<div class="row"><input id="th_num" type="number" min="11" max="48" placeholder="№ зуба, напр. 36" style="flex:1">'+
-    '<select id="th_state" style="flex:1"><option value="healed">Вылечен</option><option value="plan">В плане</option><option value="sick">Требует лечения</option></select></div>'+
+    '<select id="th_state" style="flex:1"><option value="healed">Вылечен</option><option value="plan">В плане</option><option value="sick">Требует лечения</option><option value="hygiene">Гигиена проведена (+5%)</option></select></div>'+
     '<input id="th_note" placeholder="Комментарий (например, пломба май)" style="margin-top:8px">'+
     '<button class="act y" onclick="addTooth()">Сохранить запись</button></div>';
 
@@ -675,7 +687,7 @@ function fmt(n){ n=Math.round(Math.abs(Number(n)||0)); return String(n).replace(
 function fmtDate(s){ return s?new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):''; }
 function gotoChat(){ pickPatient(curPat,'chat'); }
 
-/* --- начисление/списание бонусов (восстановлено) --- */
+/* --- начисление/списание бонусов --- */
 async function addWallet(){
   var dir=$('w_dir').value;
   var sum=Math.round(Number($('w_sum').value));
@@ -769,6 +781,20 @@ function editTooth(id){
 async function addTooth(){
   var num=parseInt($('th_num').value,10);
   var st=$('th_state').value, note=$('th_note').value.trim();
+  if(st==='hygiene'){
+    /* гигиена — запись без номера зуба, она просто добавляет +5% */
+    var rh=await sbInsert({kind:'tooth',phone:curPat,payload:{num:'',state:'hygiene',note:note||'Профессиональная гигиена',ts:Date.now()}});
+    if(rh.ok){
+      var wasEditH=(editCtx&&editCtx.kind==='tooth');
+      if(wasEditH){ await sbDelete(editCtx.id); }
+      editCtx=null;
+      $('th_num').value='';$('th_note').value='';
+      tgSend('Пациенту +7 '+curPat+' проведена гигиена: здоровье +5%.');
+      renderPatient();
+    }
+    else{editCtx=null; alert('Не удалось сохранить: '+rh.err);}
+    return;
+  }
   if(!(num>=11&&num<=48)){alert('Введите номер зуба (11–48)');return}
   if(editCtx&&editCtx.kind==='tooth'){ await sbDelete(editCtx.id); }
   var r=await sbInsert({kind:'tooth',phone:curPat,payload:{num:num,state:st,note:note,ts:Date.now()}});
@@ -781,7 +807,7 @@ async function addTooth(){
   else{editCtx=null; alert('Не удалось сохранить: '+r.err);}
 }
 async function delTooth(id){
-  if(!confirm('Удалить запись по зубу? Она исчезнет и у пациента.'))return;
+  if(!confirm('Удалить запись по зубу? Она исчезнет и у пациента, здоровье пересчитается.'))return;
   var r=await sbDelete(id);
   if(r.ok) renderPatient(); else alert('Не удалось удалить: '+r.err);
 }
