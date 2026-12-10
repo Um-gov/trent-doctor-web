@@ -68,6 +68,10 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .bal{font-size:22px;font-weight:bold;margin:6px 0}
 .replabel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#6b6353;margin-top:8px;text-transform:none;letter-spacing:0}
 .replabel input{width:auto}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:bold;margin:2px 3px}
+.chip.sick{background:#fdeeee;color:#a02020}
+.chip.plan{background:#fdf6dd;color:#8d6e00}
+.chip.healed{background:#eef7ee;color:#1c6b2f}
 </style>
 </head>
 <body>
@@ -127,7 +131,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <textarea id="c_text" placeholder="Первые 24 часа не полоскать..."></textarea>
 <button class="act" onclick="sendCare()">Отправить рекомендации</button>
 <div id="c_status"></div>
-<p class="muted">Правка существующей памятки — кнопкой «✎» в карточке пациента.</p>
+<p class="muted">Все памятки пациента видны и редактируются в карточке пациента (раздел «Пациенты») — кнопкой «✎» у каждой памятки.</p>
 </div>
 </section>
 
@@ -151,7 +155,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <h2>Пациенты</h2>
 <div class="row"><button class="mini" onclick="loadPatients()">↻ Обновить список</button></div>
 <div id="pat_list"><p class="muted">Загружаю...</p></div>
-<p class="muted">В карточке пациента всё редактируется: приём, бонусы, уход, документы, зубы, записи. Кнопки «→ …» сразу выбирают пациента и открывают нужную вкладку — писать телефон нигде не нужно.</p>
+<p class="muted">В карточке пациента всё редактируется: приём, бонусы, уход, документы, зубы, записи. Кнопки «→ …» сразу выбирают пациента и открывают нужную вкладку.</p>
 </div>
 <div class="card" id="pat_detail" style="display:none">
 <div class="row"><button class="mini" onclick="closePatient()">← Все пациенты</button></div>
@@ -165,7 +169,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <div class="pat-target" id="target_chat"></div>
 <div class="row"><button class="mini" onclick="refreshChat(true)">Обновить</button></div>
 <div id="ch_list" class="chatbox"><p class="muted">Сообщений нет</p></div>
-<p class="muted">Одиночный тап по своему сообщению — правка, удержание около секунды — удаление. У правки есть особенность: заменённое сообщение окажется в конце переписки.</p>
+<p class="muted">Одиночный тап по своему сообщению — правка, удержание около секунды — удаление.</p>
 <label>Сообщение</label>
 <input id="ch_input" placeholder="Текст сообщения">
 <button class="act" onclick="sendChat()">Отправить</button>
@@ -326,9 +330,7 @@ async function savePlanPayload(p,payload,oldRows){
   return await sbInsert({kind:'plan',phone:p,payload:payload});
 }
 
-/* ===== АВТОСУММА ПО ЦЕНАМ =====
-   Берём ПОСЛЕДНЕЕ число в каждой строке — так номер зуба «36»
-   и порядковый номер «1.» в сумму не попадают. */
+/* ===== АВТОСУММА ПО ЦЕНАМ ===== */
 function parsePrices(text){
   var total=0;
   (text||'').split(/\r?\n/).forEach(function(line){
@@ -368,7 +370,6 @@ document.querySelectorAll('nav button').forEach(function(b){
   };
 });
 
-/* пересчёт суммы при вводе */
 $('t_text').addEventListener('input', calcTotalText);
 
 /* settings */
@@ -509,6 +510,37 @@ async function renderPatient(){
     '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'chat\')">→ Чат</button>'+
     '</div>';
 
+  /* ===== ЗДОРОВЬЕ ПО ЗУБАМ (крупный видный блок) ===== */
+  var teeth=patRows.filter(function(r){return r.kind==='tooth'});
+  var hpInfo={hp:0,good:32,bad:0,hyg:false,sickList:[],planList:[],healedList:[]};
+  (function(){
+    var latest={};
+    teeth.forEach(function(r){
+      var p=r.payload||{};
+      if(p.state==='hygiene'){hpInfo.hyg=true;return;}
+      var n=String(p.num||''); if(!n)return;
+      if(!latest[n]) latest[n]=p.state||'plan';
+    });
+    Object.keys(latest).forEach(function(k){
+      var st=latest[k];
+      if(st==='sick') hpInfo.sickList.push(k);
+      else if(st==='plan') hpInfo.planList.push(k);
+      else if(st==='healed') hpInfo.healedList.push(k);
+      if(st==='sick'||st==='plan') hpInfo.bad++;
+    });
+    hpInfo.good=32-hpInfo.bad;
+    hpInfo.hp=Math.min(100,Math.round(hpInfo.good/32*100)+(hpInfo.hyg?5:0));
+  })();
+  h+='<div class="slide" style="background:#fff;border:1px solid #eadfc6;border-radius:12px;margin-top:16px">';
+  h+='<div class="subhead" style="margin:0;border:none;padding:0">Здоровье зубов</div>';
+  h+='<div class="bal" style="font-size:30px;margin:4px 0">'+hpInfo.hp+'%</div>';
+  h+='<p class="muted" style="margin-top:0">Здоровых зубов: '+hpInfo.good+' из 32 · требуют внимания: '+hpInfo.bad+(hpInfo.hyg?' · гигиена проведена (+5%)':'')+'</p>';
+  if(hpInfo.sickList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#a02020;font-weight:bold">Требуют лечения:</span> '+hpInfo.sickList.map(function(n){return '<span class="chip sick">'+n+'</span>'}).join('')+'</p>';
+  if(hpInfo.planList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#8d6e00;font-weight:bold">В плане:</span> '+hpInfo.planList.map(function(n){return '<span class="chip plan">'+n+'</span>'}).join('')+'</p>';
+  if(hpInfo.healedList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#1c6b2f;font-weight:bold">Вылечены:</span> '+hpInfo.healedList.map(function(n){return '<span class="chip healed">'+n+'</span>'}).join('')+'</p>';
+  if(!teeth.length) h+='<p class="muted">Записей пока нет — все зубы считаются здоровыми (100%).</p>';
+  h+='</div>';
+
   /* ===== ПРИЁМ ===== */
   var appts=patRows.filter(function(r){return r.kind==='appointment'});
   h+='<div class="subhead">Приём</div>';
@@ -543,7 +575,7 @@ async function renderPatient(){
     '<input id="w_note" placeholder="Комментарий (например, за визит)" style="margin-top:8px">'+
     '<button class="act y" onclick="addWallet()">Провести операцию</button></div>';
 
-  /* ===== ПЛАН (слайды + текст в одной записи) ===== */
+  /* ===== ПЛАН ===== */
   var pl=patRows.filter(function(r){return r.kind==='plan'&&((r.payload&&r.payload.slides&&r.payload.slides.length)||(r.payload&&r.payload.items))})[0];
   h+='<div class="subhead">План лечения у пациента</div>';
   if(pl){
@@ -567,18 +599,20 @@ async function renderPatient(){
     } else h+='<p class="muted">Этапов лечения нет.</p>';
   } else h+='<p class="muted">План не отправлялся.</p>';
 
-  /* ===== УХОД ===== */
+  /* ===== УХОД: ВСЕ памятки, каждая редактируется ===== */
   var cares=patRows.filter(function(r){return r.kind==='care'});
-  h+='<div class="subhead">Рекомендации по уходу</div>';
+  h+='<div class="subhead">Рекомендации по уходу ('+cares.length+')</div>';
   if(cares.length){
-    cares.slice(0,3).forEach(function(r){
-      h+='<div class="slide" style="margin-top:8px"><div style="font-size:13px;white-space:pre-wrap">'+escapeHtml((r.payload&&r.payload.text)||'')+'</div>'+
+    cares.forEach(function(r){
+      h+='<div class="slide" style="margin-top:8px">'+
+        '<span class="pat-info">'+fmtDate(r.created_at)+'</span>'+
+        '<div style="font-size:13px;white-space:pre-wrap;margin-top:4px">'+escapeHtml((r.payload&&r.payload.text)||'')+'</div>'+
         '<div class="row"><button class="edbtn" onclick="editCare('+r.id+')">✎ Изменить</button>'+
         '<button class="delbtn" onclick="delRow('+r.id+',\'уход\')">✕ Удалить у пациента</button></div></div>';
     });
-  } else h+='<p class="muted">Не отправлялись.</p>';
+  } else h+='<p class="muted">Памяток нет.</p>';
 
-  /* ===== ДОКУМЕНТЫ ===== */
+  /* ===== ДОКУМЕНТЫ (с электронной подписью пациента) ===== */
   var docs=patRows.filter(function(r){return r.kind==='docs'});
   var signs=patRows.filter(function(r){return r.kind==='docsign'});
   h+='<div class="subhead">Документы</div>';
@@ -586,7 +620,9 @@ async function renderPatient(){
     docs.forEach(function(d){
       var p=d.payload||{};
       var sgn=signs.find(function(s){return String((s.payload||{}).doc_id)===String(d.id)});
-      var st=sgn?'<span class="signed">✓ подписано '+fmtDate(sgn.created_at)+'</span>':'<span class="unsigned">ожидает подписи</span>';
+      var st=sgn
+        ?'<span class="signed">✓ подписано: '+escapeHtml(sgn.payload.name||'—')+' · '+fmtDate(sgn.created_at)+'</span>'
+        :'<span class="unsigned">ожидает подписи</span>';
       h+='<div class="slide" style="margin-top:8px"><b style="font-size:14px">'+escapeHtml(p.title||'Документ')+'</b> — '+st+
         (p.text?'<div style="font-size:13px;white-space:pre-wrap;color:#6b6353;margin-top:4px">'+escapeHtml(p.text)+'</div>':'')+
         (p.link?'<div style="font-size:13px;margin-top:4px"><a href="'+escapeHtml(p.link)+'" target="_blank">открыть файл</a></div>':'')+
@@ -602,7 +638,7 @@ async function renderPatient(){
     '<button class="act y" onclick="sendDoc()">Отправить документ</button>'+
     '<div id="d_status"></div></div>';
 
-  /* ===== ОТЗЫВЫ (ОПРОС) ===== */
+  /* ===== ОТЗЫВЫ ===== */
   var srv=patRows.filter(function(r){return r.kind==='survey'});
   h+='<div class="subhead">Отзывы пациента ('+srv.length+')</div>';
   if(srv.length){
@@ -617,32 +653,19 @@ async function renderPatient(){
     });
   } else h+='<p class="muted">Пациент пока ничего не оценивал.</p>';
 
-  /* ===== ИСТОРИЯ ПО ЗУБАМ + ЗДОРОВЬЕ ===== */
-  var teeth=patRows.filter(function(r){return r.kind==='tooth'});
-  /* здоровье: последний статус каждого зуба; «в плане» и «требует лечения» — нездоровые;
-     гигиена добавляет +5%; нет записи — зуб здоров */
-  (function(){
-    var latest={}; var hyg=false;
-    teeth.forEach(function(r){
-      var p=r.payload||{};
-      if(p.state==='hygiene'){hyg=true;return;}
-      var n=String(p.num||''); if(n&&!latest[n]) latest[n]=p.state||'plan';
-    });
-    var bad=0; Object.keys(latest).forEach(function(k){ var st=latest[k]; if(st==='sick'||st==='plan') bad++; });
-    var hp=Math.min(100,Math.round((32-bad)/32*100)+(hyg?5:0));
-    h+='<div class="subhead">История по зубам · здоровье '+hp+'% (здоровых '+(32-bad)+' из 32'+(hyg?' · гигиена +5%':'')+')</div>';
-  })();
+  /* ===== ИСТОРИЯ ПО ЗУБАМ ===== */
+  h+='<div class="subhead">История по зубам</div>';
   if(teeth.length){
     var lbl={healed:'Вылечен',plan:'В плане',sick:'Требует лечения',hygiene:'Гигиена проведена'};
     teeth.slice(0,10).forEach(function(r){
       var p=r.payload||{};
-      h+='<div class="trow"><div><b>Зуб '+escapeHtml(String(p.num||'—'))+'</b> · '+escapeHtml(lbl[p.state]||p.state||'')+
+      h+='<div class="trow"><div><b>Зуб '+(p.num?escapeHtml(String(p.num)):'—')+'</b> · '+escapeHtml(lbl[p.state]||p.state||'')+
         (p.note?' · '+escapeHtml(p.note):'')+
         '<br><span class="pat-info">'+fmtDate(r.created_at)+'</span></div>'+
         '<div><button class="edbtn" onclick="editTooth('+r.id+')">✎</button> '+
         '<button class="delbtn" onclick="delTooth('+r.id+')">✕</button></div></div>';
     });
-  } else h+='<p class="muted">Записей по зубам нет. Пока их нет, все зубы у пациента считаются здоровыми (100%).</p>';
+  } else h+='<p class="muted">Записей по зубам нет.</p>';
   h+='<div class="slide"><label>Добавить запись по зубу</label>'+
     '<div class="row"><input id="th_num" type="number" min="11" max="48" placeholder="№ зуба, напр. 36" style="flex:1">'+
     '<select id="th_state" style="flex:1"><option value="healed">Вылечен</option><option value="plan">В плане</option><option value="sick">Требует лечения</option><option value="hygiene">Гигиена проведена (+5%)</option></select></div>'+
@@ -703,7 +726,7 @@ async function addWallet(){
   else alert('Не удалось провести операцию: '+r.err+'\n\nЕсли ошибка 401/42501 — в Supabase нужна политика INSERT (anon) для таблицы trent_data.');
 }
 
-/* --- приём: правка, отмена --- */
+/* --- приём --- */
 function editAppt(){
   var ap=(patRows.filter(function(r){return r.kind==='appointment'})[0]||{}).payload||{};
   $('ap_date').value=ap.date||''; $('ap_time').value=ap.time||''; $('ap_title').value=ap.title||'';
@@ -748,7 +771,7 @@ async function delWallet(id){
   else alert('Не удалось удалить: '+r.err);
 }
 
-/* --- уход: правка через форму (пациент уже выбран) --- */
+/* --- уход: правка любой памятки через форму --- */
 var editCtx=null;
 function editCare(id){
   var r=patRows.find(function(x){return x.id===id}); if(!r)return;
@@ -756,10 +779,10 @@ function editCare(id){
   setCurPhone(curPat);
   $('c_text').value=(r.payload&&r.payload.text)||'';
   document.querySelector('nav button[data-t="care"]').click();
-  $('c_status').className='status'; $('c_status').textContent='Режим правки: кнопка ниже заменит памятку у пациента.';
+  $('c_status').className='status'; $('c_status').textContent='Режим правки: кнопка ниже заменит эту памятку у пациента.';
 }
 
-/* --- документы: правка через форму --- */
+/* --- документы --- */
 function editDoc(id){
   var r=patRows.find(function(x){return x.id===id}); if(!r)return;
   var p=r.payload||{};
@@ -770,7 +793,7 @@ function editDoc(id){
   var s=$('d_status'); if(s){s.className='status'; s.textContent='Режим правки: кнопка ниже заменит документ у пациента (подпись сбросится).';}
 }
 
-/* --- зубы: правка через форму --- */
+/* --- зубы --- */
 function editTooth(id){
   var r=patRows.find(function(x){return x.id===id}); if(!r)return;
   var p=r.payload||{};
@@ -782,7 +805,6 @@ async function addTooth(){
   var num=parseInt($('th_num').value,10);
   var st=$('th_state').value, note=$('th_note').value.trim();
   if(st==='hygiene'){
-    /* гигиена — запись без номера зуба, она просто добавляет +5% */
     var rh=await sbInsert({kind:'tooth',phone:curPat,payload:{num:'',state:'hygiene',note:note||'Профессиональная гигиена',ts:Date.now()}});
     if(rh.ok){
       var wasEditH=(editCtx&&editCtx.kind==='tooth');
@@ -812,21 +834,18 @@ async function delTooth(id){
   if(r.ok) renderPatient(); else alert('Не удалось удалить: '+r.err);
 }
 
-/* --- отзывы --- */
 async function delSurvey(id){
   if(!confirm('Удалить этот отзыв из панели врача?'))return;
   var r=await sbDelete(id);
   if(r.ok) renderPatient(); else alert('Не удалось удалить: '+r.err);
 }
 
-/* --- записи с сайта --- */
 async function delBooking(id){
   if(!confirm('Удалить заявку с сайта?'))return;
   var r=await sbDelete(id);
   if(r.ok) renderPatient(); else alert('Не удалось удалить: '+r.err);
 }
 
-/* --- отзыв доступа в карточке --- */
 async function revokeAccessCur(){
   if(!confirm('Отозвать доступ? Пациент разлогинится в приложении.'))return;
   var olds=patRows.filter(function(r){return r.kind==='access'});
@@ -835,7 +854,6 @@ async function revokeAccessCur(){
   renderPatient();
 }
 
-/* --- удаление произвольных записей --- */
 async function delRow(id,kind){
   if(!confirm('Удалить эту запись? Она исчезнет и в приложении пациента.'))return;
   var r=await sbDelete(id);
@@ -843,7 +861,6 @@ async function delRow(id,kind){
   else alert('Не удалось удалить: '+r.err+'\n\nЕсли ошибка 401/42501 — в Supabase нужна политика DELETE (anon) для таблицы trent_data.');
 }
 
-/* --- правка этапов через форму (пациент уже выбран) --- */
 function editPlanText(){
   var pl=patRows.filter(function(r){return r.kind==='plan'&&(r.payload&&r.payload.items)})[0];
   if(!pl)return;
@@ -1009,7 +1026,6 @@ function bindDraw(cv,i){
 function pinsSorted(s){
   return s.strokes.filter(function(z){return z.t==='pin'}).sort(function(a,b){return a.n-b.n});
 }
-/* ===== ДИАГНОЗЫ: список + свой вариант + «запомнить» ===== */
 function renderPinFields(i){
   var s=slides[i]; if(!s)return;
   var list=document.getElementById('pinlist_'+i); if(!list)return;
@@ -1205,7 +1221,6 @@ async function sendVisual(){
   }else{s.className='status err';s.textContent='✗ Ошибка отправки: '+r.err;}
 }
 
-/* --- загрузка файла документа в Storage --- */
 async function uploadDocFile(file){
   var c=sbCfg(); if(!c.url||!c.key) return null;
   var ext=((file.name||'doc').split('.').pop()||'bin').toLowerCase();
@@ -1224,7 +1239,6 @@ async function uploadDocFile(file){
   return null;
 }
 
-/* --- документы: отправка и правка --- */
 async function sendDoc(){
   if(!curPat){alert('Сначала откройте карточку пациента');return}
   var title=$('d_title').value.trim(), text=$('d_text').value.trim(), link=$('d_link').value.trim();
@@ -1265,7 +1279,7 @@ async function delDoc(id){
   else alert('Не удалось удалить: '+r.err);
 }
 
-/* текстовый план и уход: получатель — выбранный пациент */
+/* текстовый план и уход */
 async function sendText(){
   var p=curPhone(), t=$('t_text').value.trim(), s=$('t_status');
   if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
@@ -1301,7 +1315,7 @@ async function sendCare(){
   else{editCtx=null; s.className='status err'; s.textContent='✗ Ошибка: '+r.err;}
 }
 
-/* чат: правка по тапу, удаление по удержанию */
+/* чат */
 var chatPressTimer=null, chatPressedEl=null;
 function msgPressStart(id,el,from){
   chatPressedEl=el; el.classList.add('pressed');
