@@ -13,6 +13,11 @@ header h1{font-size:18px;letter-spacing:.5px}
 nav{display:flex;background:#fff;border-bottom:1px solid #e5dcc8;overflow-x:auto;padding:0 8px;position:sticky;top:0;z-index:5}
 nav button{padding:14px 10px;border:none;background:none;font-family:inherit;font-weight:bold;letter-spacing:.5px;color:#9a8f76;cursor:pointer;border-bottom:3px solid transparent;text-transform:uppercase;font-size:12px;white-space:nowrap}
 nav button.on{color:#111;border-bottom-color:#f2d06b}
+/* ПОЛОСА ВЫБОРА ПАЦИЕНТА */
+#patbar{background:#111;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:6}
+#patbar .lbl{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#cfc4a8;white-space:nowrap}
+#patbar select{flex:1;padding:10px;border:none;border-radius:8px;font-family:inherit;font-size:14px;background:#fff;color:#111}
+#patbar button{padding:9px 12px;border:1px solid #cfc4a8;border-radius:8px;background:transparent;color:#fff;cursor:pointer;font-family:inherit;font-size:13px}
 main{max-width:760px;margin:0 auto;padding:20px}
 section{display:none}
 section.on{display:block}
@@ -26,6 +31,9 @@ button.act.y{background:#f2d06b;color:#111}
 button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radius:6px;background:#fff;cursor:pointer;font-family:inherit;margin-top:8px}
 .status{margin-top:12px;font-size:14px;padding:10px;border-radius:8px;background:#eef7ee;color:#1c6b2f}
 .status.err{background:#fdeeee;color:#a02020}
+/* СТРОКА «ПОЛУЧАТЕЛЬ» */
+.pat-target{padding:10px 12px;border:1px dashed #cbbf9d;border-radius:8px;background:#fffdf6;font-size:14px;margin:10px 0;color:#6b6353;font-style:italic}
+.pat-target b{color:#111;font-style:normal}
 .total-box{margin-top:12px;padding:14px;border-radius:10px;background:#f2d06b;font-weight:bold;font-size:18px;text-align:right;display:none}
 .slide{border:1px dashed #cbbf9d;border-radius:10px;padding:12px;margin-top:12px;background:#fffdf6}
 .slide canvas{width:100%;border-radius:8px;touch-action:none;cursor:crosshair;display:block}
@@ -75,13 +83,20 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <button data-t="chat">Чат</button>
 <button data-t="settings">Настройки</button>
 </nav>
+
+<!-- ВЫБОР ПАЦИЕНТА: один на все отправки -->
+<div id="patbar">
+<span class="lbl">Пациент</span>
+<select id="sel_patient" onchange="setCurPhone(this.value)"><option value="">— выберите из списка —</option></select>
+<button onclick="loadPatientOptions()">↻</button>
+</div>
+
 <main>
 
 <section id="s-visual" class="on">
 <div class="card">
 <h2>Визуальный план лечения</h2>
-<label>Телефон пациента (10 цифр)</label>
-<input id="v_phone" placeholder="9991234567">
+<div class="pat-target" id="target_visual"></div>
 <div id="slides"></div>
 <div class="row">
 <button class="mini" onclick="addSlide()">+ Добавить слайд</button>
@@ -97,8 +112,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <section id="s-text">
 <div class="card">
 <h2>Текстовый план лечения</h2>
-<label>Телефон пациента</label>
-<input id="t_phone" placeholder="9991234567">
+<div class="pat-target" id="target_text"></div>
 <label>План (можно многострочно)</label>
 <textarea id="t_text" placeholder="1. Имплантация 36 - 45 000&#10;2. ..."></textarea>
 <div id="t_total" class="total-box"></div>
@@ -111,8 +125,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <section id="s-care">
 <div class="card">
 <h2>Рекомендации по уходу</h2>
-<label>Телефон пациента</label>
-<input id="c_phone" placeholder="9991234567">
+<div class="pat-target" id="target_care"></div>
 <label>Рекомендации</label>
 <textarea id="c_text" placeholder="Первые 24 часа не полоскать..."></textarea>
 <button class="act" onclick="sendCare()">Отправить рекомендации</button>
@@ -132,7 +145,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <button class="act" onclick="revokeAccess()">Отозвать доступ</button>
 <div id="a_status"></div>
 <div id="a_code"></div>
-<p class="muted">Выдача нового кода стирает старые коды этого номера. «Отозвать доступ» удаляет коды — пациент разлогинится у себя автоматически.</p>
+<p class="muted">Поле заполняется само, если пациент выбран в полосе сверху. Выдача нового кода стирает старые коды этого номера. «Отозвать доступ» удаляет коды — пациент разлогинится у себя автоматически.</p>
 </div>
 </section>
 
@@ -141,7 +154,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <h2>Пациенты</h2>
 <div class="row"><button class="mini" onclick="loadPatients()">↻ Обновить список</button></div>
 <div id="pat_list"><p class="muted">Загружаю...</p></div>
-<p class="muted">В карточке пациента всё редактируется: приём, бонусы, уход, документы, зубы, записи. Удаление или правка сразу отражаются у пациента.</p>
+<p class="muted">В карточке пациента всё редактируется: приём, бонусы, уход, документы, зубы, записи. Кнопки «→ …» сразу выбирают пациента и открывают нужную вкладку — писать телефон нигде не нужно.</p>
 </div>
 <div class="card" id="pat_detail" style="display:none">
 <div class="row"><button class="mini" onclick="closePatient()">← Все пациенты</button></div>
@@ -152,8 +165,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <section id="s-chat">
 <div class="card">
 <h2>Чат с пациентом</h2>
-<label>Телефон пациента</label>
-<input id="ch_phone" placeholder="9991234567">
+<div class="pat-target" id="target_chat"></div>
 <div class="row"><button class="mini" onclick="refreshChat(true)">Обновить</button></div>
 <div id="ch_list" class="chatbox"><p class="muted">Сообщений нет</p></div>
 <p class="muted">Одиночный тап по своему сообщению — правка, удержание около секунды — удаление. У правки есть особенность: заменённое сообщение окажется в конце переписки.</p>
@@ -184,7 +196,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 
 </main>
 <script>
-var LSK={token:'trent_tg_token',chat:'trent_tg_chat',url:'trent_sb_url',key:'trent_sb_key',diag:'trent_diagnoses'};
+var LSK={token:'trent_tg_token',chat:'trent_tg_chat',url:'trent_sb_url',key:'trent_sb_key',diag:'trent_diagnoses',pat:'trent_cur_pat'};
 function $(id){return document.getElementById(id)}
 function digits(p){return (p||'').replace(/\D/g,'').slice(-10)}
 function sbCfg(){return {url:(localStorage.getItem(LSK.url)||'').trim().replace(/\/+$/,''), key:(localStorage.getItem(LSK.key)||'').trim()}}
@@ -247,6 +259,59 @@ async function tgSend(text){
   }catch(e){}
 }
 
+/* ===== ВЫБРАННЫЙ ПАЦИЕНТ ===== */
+var patOptions=[]; // [{p:телефон, name:имя}]
+function curPhone(){ return localStorage.getItem(LSK.pat)||''; }
+function setCurPhone(p){
+  p=digits(p);
+  if(p) localStorage.setItem(LSK.pat,p); else localStorage.removeItem(LSK.pat);
+  updatePatTargets();
+}
+function patLabel(p){
+  var o=patOptions.find(function(x){return x.p===p});
+  return o?(o.name?o.name+' — ':'')+'+7 '+p:'+7 '+p;
+}
+function updatePatTargets(){
+  var sel=$('sel_patient');
+  if(sel&&sel.value!==curPhone()) sel.value=curPhone();
+  ['target_visual','target_text','target_care','target_chat'].forEach(function(id){
+    var el=$(id); if(!el)return;
+    el.innerHTML=curPhone()?('Получатель: <b>'+escapeHtml(patLabel(curPhone()))+'</b>'):'Сначала выберите пациента в полосе сверху';
+  });
+  /* подставим выбранного пациента в поле выдачи кода, если там пусто */
+  var ap=$('a_phone');
+  if(ap&&curPhone()&&!ap.value.trim()) ap.value=curPhone();
+}
+async function loadPatientOptions(){
+  var rows=await sbQuery('select=*&order=created_at.desc&limit=500');
+  if(!rows){ return; }
+  var byPhone={};
+  rows.forEach(function(r){
+    var p=String(r.phone||''); if(!p)return;
+    if(!byPhone[p]) byPhone[p]=[];
+    byPhone[p].push(r);
+  });
+  patOptions=[];
+  Object.keys(byPhone).forEach(function(p){
+    patOptions.push({p:p,name:patName(byPhone[p])});
+  });
+  var sel=$('sel_patient');
+  if(sel){
+    sel.innerHTML='<option value="">— выберите из списка —</option>'+patOptions.map(function(o){
+      return '<option value="'+o.p+'">'+escapeHtml(o.name?o.name+' — ':'')+'+7 '+o.p+'</option>';
+    }).join('');
+    sel.value=curPhone();
+  }
+  updatePatTargets();
+}
+/* выбрать пациента и перейти на нужную вкладку (из карточки пациента) */
+function pickPatient(p,tab){
+  setCurPhone(p);
+  updatePatTargets();
+  document.querySelector('nav button[data-t="'+tab+'"]').click();
+  window.scrollTo(0,0);
+}
+
 /* ===== ЕДИНЫЙ ПЛАН: слайды + этапы + сумма в одной записи ===== */
 async function loadPlanPayload(p){
   var rows=await sbQuery('phone=eq.'+p+'&kind=eq.plan&order=created_at.desc&limit=20&select=*');
@@ -290,12 +355,11 @@ function calcTotalText(){
   box.style.display='block';
   if(total>0){
     box.textContent='Итого: '+fmt(total)+' ₽';
+    box.style.fontSize='18px';
   }else{
     box.textContent='Цены не найдены — напишите в строках число (например, «Коронка - 75 000»)';
     box.style.fontSize='13px';
-    return;
   }
-  box.style.fontSize='18px';
 }
 
 /* tabs */
@@ -352,7 +416,7 @@ async function testConn(){
 
 /* доступ */
 async function issueCode(){
-  var p=digits($('a_phone').value), n=$('a_name').value.trim();
+  var p=digits($('a_phone').value)||curPhone(), n=$('a_name').value.trim();
   var s=$('a_status');
   if(p.length!==10){s.className='status err';s.textContent='Введите телефон: 10 цифр';return}
   var code=String(Math.floor(100000+Math.random()*900000));
@@ -363,13 +427,14 @@ async function issueCode(){
     s.className='status';s.textContent='✓ Код сохранён. Прежние коды этого номера отозваны.';
     $('a_code').innerHTML='<div class="codebox">'+code+'</div>';
     tgSend('Код доступа для +7 ('+p.slice(0,3)+') '+p.slice(3,6)+'-'+p.slice(6,10)+' ('+n+'): '+code);
+    loadPatientOptions();
   }else{
     s.className='status err';s.textContent='✗ Не удалось сохранить код: '+r.err;
     $('a_code').innerHTML='';
   }
 }
 async function revokeAccess(){
-  var p=digits($('a_phone').value);
+  var p=digits($('a_phone').value)||curPhone();
   var s=$('a_status');
   if(p.length!==10){s.className='status err';s.textContent='Введите телефон: 10 цифр';return}
   if(!confirm('Отозвать доступ? Пациент разлогинится в приложении.'))return;
@@ -412,6 +477,17 @@ async function loadPatients(){
       '</div>';
   });
   $('pat_list').innerHTML=h;
+  /* заодно обновим список в полосе выбора */
+  patOptions=[];
+  Object.keys(byPhone).forEach(function(p){ patOptions.push({p:p,name:patName(byPhone[p])}); });
+  var sel=$('sel_patient');
+  if(sel){
+    sel.innerHTML='<option value="">— выберите из списка —</option>'+patOptions.map(function(o){
+      return '<option value="'+o.p+'">'+escapeHtml(o.name?o.name+' — ':'')+'+7 '+o.p+'</option>';
+    }).join('');
+    sel.value=curPhone();
+  }
+  updatePatTargets();
 }
 
 function openPatient(p){
@@ -431,6 +507,14 @@ async function renderPatient(){
   var name=patName(patRows);
   var h='<h2 style="margin-top:4px">'+escapeHtml(name||('Пациент +7 '+curPat))+'</h2>';
   h+='<div class="pat-info">Телефон: +7 '+curPat+'</div>';
+
+  /* БЫСТРЫЙ ВЫБОР: выбрать пациента и сразу перейти к нужной отправке */
+  h+='<div class="row" style="margin-top:10px">'+
+    '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'visual\')">→ Визуальный план</button>'+
+    '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'text\')">→ Текстовый план</button>'+
+    '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'care\')">→ Уход</button>'+
+    '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'chat\')">→ Чат</button>'+
+    '</div>';
 
   /* ===== ПРИЁМ ===== */
   var appts=patRows.filter(function(r){return r.kind==='appointment'});
@@ -596,10 +680,7 @@ async function renderPatient(){
 
 function fmt(n){ n=Math.round(Math.abs(Number(n)||0)); return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
 function fmtDate(s){ return s?new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):''; }
-function gotoChat(){
-  document.querySelector('nav button[data-t="chat"]').click();
-  $('ch_phone').value=curPat; refreshChat(false);
-}
+function gotoChat(){ pickPatient(curPat,'chat'); }
 
 /* --- приём: правка, отмена --- */
 function editAppt(){
@@ -646,12 +727,13 @@ async function delWallet(id){
   else alert('Не удалось удалить: '+r.err);
 }
 
-/* --- уход: правка через форму --- */
+/* --- уход: правка через форму (пациент уже выбран) --- */
 var editCtx=null;
 function editCare(id){
   var r=patRows.find(function(x){return x.id===id}); if(!r)return;
   editCtx={kind:'care',id:id};
-  $('c_phone').value=curPat; $('c_text').value=(r.payload&&r.payload.text)||'';
+  setCurPhone(curPat);
+  $('c_text').value=(r.payload&&r.payload.text)||'';
   document.querySelector('nav button[data-t="care"]').click();
   $('c_status').className='status'; $('c_status').textContent='Режим правки: кнопка ниже заменит памятку у пациента.';
 }
@@ -726,12 +808,13 @@ async function delRow(id,kind){
   else alert('Не удалось удалить: '+r.err+'\n\nЕсли ошибка 401/42501 — в Supabase нужна политика DELETE (anon) для таблицы trent_data.');
 }
 
-/* --- правка этапов через форму --- */
+/* --- правка этапов через форму (пациент уже выбран) --- */
 function editPlanText(){
   var pl=patRows.filter(function(r){return r.kind==='plan'&&(r.payload&&r.payload.items)})[0];
   if(!pl)return;
   editCtx={kind:'planitems'};
-  $('t_phone').value=curPat; $('t_text').value=(pl.payload&&pl.payload.items)||'';
+  setCurPhone(curPat);
+  $('t_text').value=(pl.payload&&pl.payload.items)||'';
   document.querySelector('nav button[data-t="text"]').click();
   calcTotalText();
   $('t_status').className='status'; $('t_status').textContent='Режим правки: кнопка ниже заменит этапы у пациента (слайды сохранятся).';
@@ -1071,8 +1154,8 @@ async function uploadPhoto(dataUrl,name){
   return null;
 }
 async function sendVisual(){
-  var p=digits($('v_phone').value), s=$('v_status');
-  if(p.length!==10){s.className='status err';s.textContent='Введите телефон: 10 цифр';return}
+  var p=curPhone(), s=$('v_status');
+  if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
   var active=slides.filter(Boolean).filter(function(x){return x.img});
   if(!active.length){s.className='status err';s.textContent='Добавьте хотя бы один слайд с фото';return}
   s.className='status'; s.textContent='Отправляю...';
@@ -1111,8 +1194,9 @@ async function uploadDocFile(file){
   return null;
 }
 
-/* --- документы: отправка и правка --- */
+/* --- документы: отправка и правка (работает из карточки пациента) --- */
 async function sendDoc(){
+  if(!curPat){alert('Сначала откройте карточку пациента');return}
   var title=$('d_title').value.trim(), text=$('d_text').value.trim(), link=$('d_link').value.trim();
   var file=$('d_file') ? $('d_file').files[0] : null;
   if(!title){alert('Укажите название документа');return}
@@ -1151,10 +1235,11 @@ async function delDoc(id){
   else alert('Не удалось удалить: '+r.err);
 }
 
-/* текстовый план и уход */
+/* текстовый план и уход: получатель — выбранный пациент */
 async function sendText(){
-  var p=digits($('t_phone').value), t=$('t_text').value.trim(), s=$('t_status');
-  if(p.length!==10||!t){s.className='status err';s.textContent='Заполните телефон и текст';return}
+  var p=curPhone(), t=$('t_text').value.trim(), s=$('t_status');
+  if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
+  if(!t){s.className='status err';s.textContent='Введите текст плана';return}
   var wasEdit=(editCtx&&editCtx.kind==='planitems');
   var total=parsePrices(t);
   var cur=await loadPlanPayload(p);
@@ -1170,8 +1255,9 @@ async function sendText(){
   else{editCtx=null; s.className='status err'; s.textContent='✗ Ошибка: '+r.err;}
 }
 async function sendCare(){
-  var p=digits($('c_phone').value), t=$('c_text').value.trim(), s=$('c_status');
-  if(p.length!==10||!t){s.className='status err';s.textContent='Заполните телефон и текст';return}
+  var p=curPhone(), t=$('c_text').value.trim(), s=$('c_status');
+  if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
+  if(!t){s.className='status err';s.textContent='Введите текст рекомендаций';return}
   var wasEdit=(editCtx&&editCtx.kind==='care');
   if(wasEdit){ await sbDelete(editCtx.id); }
   var r=await sbInsert({kind:'care',phone:p,payload:{text:t}});
@@ -1200,6 +1286,7 @@ function msgPressCancel(){
   if(chatPressedEl){chatPressedEl.classList.remove('pressed');chatPressedEl=null;}
 }
 async function editChatMsg(id){
+  var p=curPhone(); if(!p){alert('Сначала выберите пациента');return}
   var rows=await sbQuery('id=eq.'+id+'&select=*');
   if(!rows||!rows.length)return;
   var old=(rows[0].payload||{}).text||'';
@@ -1207,20 +1294,20 @@ async function editChatMsg(id){
   if(nt===null||!nt.trim())return;
   var d=await sbDelete(id);
   if(!d.ok){alert('Не удалось изменить: '+d.err);return}
-  var ins=await sbInsert({kind:'chat',phone:digits($('ch_phone').value)||curPat,payload:{from:'doctor',text:nt.trim(),ts:Date.now()}});
+  var ins=await sbInsert({kind:'chat',phone:p,payload:{from:'doctor',text:nt.trim(),ts:Date.now()}});
   if(!ins.ok){alert('Сообщение удалено, новое сохранить не вышло: '+ins.err);return}
-  tgSend('Сообщение в чате с +7 '+(digits($('ch_phone').value)||curPat)+' отредактировано врачом.');
+  tgSend('Сообщение в чате с +7 '+p+' отредактировано врачом.');
   refreshChat(false);
 }
 async function delChatMsg(id){
   if(!confirm('Удалить это сообщение? Оно исчезнет и у пациента.'))return;
   var r=await sbDelete(id);
-  if(r.ok){ tgSend('Сообщение удалено из чата с пациентом +7 '+digits($('ch_phone').value)); refreshChat(false); }
+  if(r.ok){ tgSend('Сообщение удалено из чата с пациентом +7 '+curPhone()); refreshChat(false); }
   else alert('Не удалось удалить: '+r.err+'\n\nЕсли ошибка 401/42501 — нужна политика DELETE (anon).');
 }
 async function refreshChat(manual){
-  var p=digits($('ch_phone').value);
-  if(p.length!==10){if(manual)$('ch_list').innerHTML='<p class="muted">Введите телефон пациента</p>';return}
+  var p=curPhone();
+  if(!p){if(manual)$('ch_list').innerHTML='<p class="muted">Сначала выберите пациента в полосе сверху</p>';return}
   var rows=await sbQuery('phone=eq.'+p+'&kind=eq.chat&order=created_at.asc&limit=100');
   if(!rows){if(manual)$('ch_list').innerHTML='<p class="muted">Нет связи с базой</p>';return}
   if(!rows.length){$('ch_list').innerHTML='<p class="muted">Сообщений нет</p>';return}
@@ -1234,15 +1321,16 @@ async function refreshChat(manual){
 }
 function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 async function sendChat(){
-  var p=digits($('ch_phone').value), t=$('ch_input').value.trim(), s=$('ch_status');
-  if(p.length!==10||!t){s.className='status err';s.textContent='Введите телефон и сообщение';return}
+  var p=curPhone(), t=$('ch_input').value.trim(), s=$('ch_status');
+  if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
+  if(!t){s.className='status err';s.textContent='Введите сообщение';return}
   var r=await sbInsert({kind:'chat',phone:p,payload:{from:'doctor',text:t,ts:Date.now()}});
   if(r.ok){$('ch_input').value='';s.className='status';s.textContent='✓ Отправлено';refreshChat(false);}
   else{s.className='status err';s.textContent='✗ Ошибка: '+r.err;}
 }
 setInterval(function(){ if(document.querySelector('#s-chat.on')) refreshChat(false); },8000);
 
-fillSettings(); testConn();
+fillSettings(); testConn(); loadPatientOptions().then(updatePatTargets);
 </script>
 </body>
 </html>
