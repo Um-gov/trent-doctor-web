@@ -214,7 +214,6 @@ function digits(p){return (p||'').replace(/\D/g,'').slice(-10)}
 function sbCfg(){return {url:(localStorage.getItem(LSK.url)||'').trim().replace(/\/+$/,''), key:(localStorage.getItem(LSK.key)||'').trim()}}
 function tgCfg(){return {token:(localStorage.getItem(LSK.token)||'').trim(), chat:(localStorage.getItem(LSK.chat)||'').trim()}}
 
-/* ===== СПРАВОЧНИК ДИАГНОЗОВ ===== */
 var DIAG_BASE=['Кариес','Глубокий кариес','Пульпит','Периодонтит','Гингивит','Пародонтит',
 'Трещина / скол эмали','Клиновидный дефект','Старая пломба изношена','Нужна замена пломбы',
 'Нужна коронка','Нужен винир','Нужен мост','Имплантация','Удаление зуба','Удаление зуба мудрости',
@@ -271,7 +270,6 @@ async function tgSend(text){
   }catch(e){}
 }
 
-/* ===== ВЫБРАННЫЙ ПАЦИЕНТ ===== */
 var patOptions=[];
 function curPhone(){ return localStorage.getItem(LSK.pat)||''; }
 function setCurPhone(p){
@@ -322,7 +320,6 @@ function pickPatient(p,tab){
   window.scrollTo(0,0);
 }
 
-/* ===== ЕДИНЫЙ ПЛАН ===== */
 async function loadPlanPayload(p){
   var rows=await sbQuery('phone=eq.'+p+'&kind=eq.plan&order=created_at.desc&limit=20&select=*');
   var slides=[],items='',title='',desc='',total='';
@@ -341,7 +338,6 @@ async function savePlanPayload(p,payload,oldRows){
   return await sbInsert({kind:'plan',phone:p,payload:payload});
 }
 
-/* ===== АВТОСУММА ПО ЦЕНАМ ===== */
 function parsePrices(text){
   var total=0;
   (text||'').split(/\r?\n/).forEach(function(line){
@@ -365,7 +361,6 @@ function calcTotalText(){
   else{ box.textContent='Цены не найдены — напишите в строках число (например, «Коронка - 75 000»)'; box.style.fontSize='13px'; }
 }
 
-/* tabs */
 document.querySelectorAll('nav button').forEach(function(b){
   b.onclick=function(){
     document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});
@@ -378,7 +373,6 @@ document.querySelectorAll('nav button').forEach(function(b){
 
 $('t_text').addEventListener('input', calcTotalText);
 
-/* settings */
 function fillSettings(){
   $('set_token').value=localStorage.getItem(LSK.token)||'';
   $('set_chat').value=localStorage.getItem(LSK.chat)||'';
@@ -415,7 +409,6 @@ async function testConn(){
   $('conn').textContent=(out.some(function(x){return x.indexOf('✓')===0}))?'онлайн':'офлайн';
 }
 
-/* доступ */
 async function issueCode(){
   var p=digits($('a_phone').value)||curPhone(), n=$('a_name').value.trim();
   var s=$('a_status');
@@ -446,7 +439,6 @@ async function revokeAccess(){
   tgSend('Доступ отозван у пациента +7 '+p);
 }
 
-/* ===== ПАЦИЕНТЫ ===== */
 var curPat=null, patRows=[];
 
 function patName(rows){
@@ -499,9 +491,6 @@ function openPatient(p){
 }
 function closePatient(){$('pat_detail').style.display='none';curPat=null;}
 
-/* ===== ВЕСА РАБОТ ДЛЯ ЗДОРОВЬЯ =====
-   Мелкая работа +3%, средняя +7%, крупная +15%, гигиена +5%.
-   База: доля здоровых зубов из 32; вылеченный зуб добавляет свой вес сверх базы. Кэп 100%. */
 var W={small:3,medium:7,big:15};
 var WL={small:'мелкая (+3%)',medium:'средняя (+7%)',big:'крупная (+15%)'};
 
@@ -522,7 +511,6 @@ async function renderPatient(){
     '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'chat\')">→ Чат</button>'+
     '</div>';
 
-  /* ===== ЗДОРОВЬЕ ПО ЗУБАМ (крупный блок с весами) ===== */
   var teeth=patRows.filter(function(r){return r.kind==='tooth'});
   var latest={},hyg=false,bonus=0;
   teeth.forEach(function(r){
@@ -540,7 +528,6 @@ async function renderPatient(){
     if(st==='sick'||st==='plan') bonus+=0;
   });
   var bad=Object.keys(latest).filter(function(k){var st=latest[k].state||'plan';return st==='sick'||st==='plan'}).length;
-  /* бонус за вылеченные работы с весом */
   Object.keys(latest).forEach(function(k){
     if((latest[k].state||'')==='healed') bonus+=(W[latest[k].weight||'small']||0);
   });
@@ -557,7 +544,6 @@ async function renderPatient(){
   if(!teeth.length) h+='<p class="muted">Записей пока нет — все зубы считаются здоровыми (100%).</p>';
   h+='</div>';
 
-  /* ===== ПРИЁМ ===== */
   var appts=patRows.filter(function(r){return r.kind==='appointment'});
   h+='<div class="subhead">Приём</div>';
   if(appts.length){
@@ -571,7 +557,6 @@ async function renderPatient(){
     '<input id="ap_title" placeholder="Что за приём (например, Гигиена)" style="margin-top:8px">'+
     '<button class="act y" onclick="sendAppt()">Записать пациента</button></div>';
 
-  /* ===== БОНУСЫ ===== */
   var wals=patRows.filter(function(r){return r.kind==='wallet'});
   var bal=0; wals.forEach(function(r){ bal+=Number((r.payload||{}).delta)||0; });
   h+='<div class="subhead">Бонусный счёт</div>';
@@ -591,7 +576,6 @@ async function renderPatient(){
     '<input id="w_note" placeholder="Комментарий (например, за визит)" style="margin-top:8px">'+
     '<button class="act y" onclick="addWallet()">Провести операцию</button></div>';
 
-  /* ===== ПЛАН ===== */
   var pl=patRows.filter(function(r){return r.kind==='plan'&&((r.payload&&r.payload.slides&&r.payload.slides.length)||(r.payload&&r.payload.items))})[0];
   h+='<div class="subhead">План лечения у пациента</div>';
   if(pl){
@@ -615,7 +599,6 @@ async function renderPatient(){
     } else h+='<p class="muted">Этапов лечения нет.</p>';
   } else h+='<p class="muted">План не отправлялся.</p>';
 
-  /* ===== ФОТО ПОСЛЕ ПРИЁМА ===== */
   var aft=patRows.filter(function(r){return r.kind==='after'});
   h+='<div class="subhead">Фото после приёма ('+aft.length+')</div>';
   if(aft.length){
@@ -633,7 +616,6 @@ async function renderPatient(){
     });
   } else h+='<p class="muted">Фото после приёма не загружались.</p>';
 
-  /* ===== УХОД: ВСЕ памятки ===== */
   var cares=patRows.filter(function(r){return r.kind==='care'});
   h+='<div class="subhead">Рекомендации по уходу ('+cares.length+')</div>';
   if(cares.length){
@@ -646,7 +628,6 @@ async function renderPatient(){
     });
   } else h+='<p class="muted">Памяток нет.</p>';
 
-  /* ===== ОТЗЫВЫ ===== */
   var srv=patRows.filter(function(r){return r.kind==='survey'});
   h+='<div class="subhead">Отзывы пациента ('+srv.length+')</div>';
   if(srv.length){
@@ -661,7 +642,6 @@ async function renderPatient(){
     });
   } else h+='<p class="muted">Пациент пока ничего не оценивал.</p>';
 
-  /* ===== ИСТОРИЯ ПО ЗУБАМ ===== */
   h+='<div class="subhead">История по зубам</div>';
   if(teeth.length){
     var lbl={healed:'Вылечен',plan:'В плане',sick:'Требует лечения',hygiene:'Гигиена проведена'};
@@ -683,7 +663,6 @@ async function renderPatient(){
     '<input id="th_note" placeholder="Комментарий (например, пломба май)" style="margin-top:8px">'+
     '<button class="act y" onclick="addTooth()">Сохранить запись</button></div>';
 
-  /* ===== ДОСТУП / ЗАПИСИ ===== */
   var acc=patRows.filter(function(r){return r.kind==='access'})[0];
   h+='<div class="subhead">Доступ</div>';
   if(acc){
@@ -703,7 +682,6 @@ async function renderPatient(){
     });
   } else h+='<p class="muted">Пациент не записывался.</p>';
 
-  /* ===== ЧАТ ===== */
   var chats=patRows.filter(function(r){return r.kind==='chat'});
   h+='<div class="subhead">Чат (последние сообщения)</div>';
   if(chats.length){
@@ -889,7 +867,6 @@ async function delAllSlides(){
   else alert('Не удалось удалить: '+r.err);
 }
 
-/* ===== ФОТО ПОСЛЕ ПРИЁМА: загрузка ===== */
 function addAfterInput(){
   var d=document.createElement('div'); d.className='row'; d.style.marginTop='8px';
   d.innerHTML='<select style="flex:0 0 110px"><option value="До">До</option><option value="После">После</option></select>'+
@@ -965,9 +942,6 @@ function editAfterTitle(id){
   })();
 }
 
-/* ===== ВИЗУАЛЬНЫЙ РЕДАКТОР =====
-   Все объекты (метка, стрелка, кисть, маркер, текст) нумеруются
-   и получают диагноз. «Перенос» двигает любой объект. */
 var slides=[];
 function addSlide(){
   var idx=slides.length;
@@ -1019,7 +993,6 @@ function pinPos(st,w,h){
   var cy=st.y-46; if(cy<r+6) cy=st.y+46; if(cy>h-r-6) cy=h-r-6;
   return {x:cx,y:cy};
 }
-/* позиция номера-кружка для любого объекта */
 function itemAnchor(st,w,h){
   if(st.t==='pin') return pinPos(st,w,h);
   if(st.t==='arrow') return {x:st.x1,y:st.y1};
@@ -1027,7 +1000,6 @@ function itemAnchor(st,w,h){
   if(st.t==='text') return {x:st.x,y:st.y};
   return {x:st.x||0,y:st.y||0};
 }
-/* расстояние до отрезка — для hit-теста */
 function distSeg(px,py,x1,y1,x2,y2){
   var dx=x2-x1, dy=y2-y1;
   var L2=dx*dx+dy*dy;
@@ -1245,7 +1217,6 @@ function drawPin(ctx,s,w,h){
   ctx.fillText(s.n,p.x,p.y);
   ctx.textAlign='left';
 }
-/* номер-кружок для не-меток */
 function drawNumBadge(ctx,st){
   var cv=ctx.canvas;
   var a=itemAnchor(st,cv.width,sl_h0);
@@ -1355,7 +1326,6 @@ async function sendVisual(){
   }else{s.className='status err';s.textContent='✗ Ошибка отправки: '+r.err;}
 }
 
-/* текстовый план и уход */
 async function sendText(){
   var p=curPhone(), t=$('t_text').value.trim(), s=$('t_status');
   if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
@@ -1391,7 +1361,6 @@ async function sendCare(){
   else{editCtx=null; s.className='status err'; s.textContent='✗ Ошибка: '+r.err;}
 }
 
-/* чат */
 var chatPressTimer=null, chatPressedEl=null;
 function msgPressStart(id,el,from){
   chatPressedEl=el; el.classList.add('pressed');
