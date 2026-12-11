@@ -50,7 +50,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .pinfield h3{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:10px 0 4px}
 .pinrow{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
 .pinnum{width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.pinrow input,.pinrow select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5;font-size:19px}
+.pinrow input,.pinrow select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5}
 .pindel{padding:4px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:13px;flex-shrink:0}
 .pat-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #eadfc6;border-radius:10px;padding:12px;margin-top:10px;background:#fffdf6;cursor:pointer}
 .pat-row:hover{border-color:#cbbf9d}
@@ -58,12 +58,13 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .pat-info{font-size:12px;color:#8a8272;font-style:italic}
 .thumb{width:130px;text-align:center}
 .thumb img{width:100%;border-radius:8px;border:1px solid #eadfc6}
+.aftthumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.aftthumbs img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #eadfc6}
 .delbtn{padding:5px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:12px;margin-top:4px}
 .edbtn{padding:5px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#111;cursor:pointer;font-family:inherit;font-size:12px;margin-top:4px}
 .subhead{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:16px 0 6px;border-bottom:1px solid #eadfc6;padding-bottom:4px}
 .trow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #eadfc6;border-radius:8px;padding:10px;margin-top:8px;background:#fffdf6;font-size:14px}
 .signed{color:#1c6b2f;font-weight:bold}
-.unsigned{color:#a02020;font-weight:bold}
 .stars-s{color:#c9a227;letter-spacing:2px}
 .bal{font-size:22px;font-weight:bold;margin:6px 0}
 .replabel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#6b6353;margin-top:8px;text-transform:none;letter-spacing:0}
@@ -79,6 +80,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <nav>
 <button data-t="visual" class="on">Визуальный план</button>
 <button data-t="text">Текстовый план</button>
+<button data-t="after">После приёма</button>
 <button data-t="care">Уход</button>
 <button data-t="access">Доступ</button>
 <button data-t="patients">Пациенты</button>
@@ -106,7 +108,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <label class="replabel"><input type="checkbox" id="v_replace"> Заменить план вместо добавления (иначе новые слайды допишутся к текущим)</label>
 <button class="act" onclick="sendVisual()">Отправить план</button>
 <div id="v_status"></div>
-<p class="muted">Загрузите фото, поставьте метку — под фото появится строка с выпадающим списком диагнозов. Свой вариант — пункт «Свой диагноз…», а кнопка «✚» добавит его в список насовсем. Инструмент «✥ Перенос» двигает метки и текст по фото до отправки. Диагнозы на фото крупные — хорошо видны и у пациента.</p>
+<p class="muted">Метка, стрелка, кисть, маркер и текст — у каждого сразу появляется номер и строка диагноза снизу. Свой вариант — «Свой диагноз…», «✚» запоминает его. «✥ Перенос» двигает любой объект: метки, стрелки, рисунки, текст.</p>
 </div>
 </section>
 
@@ -119,7 +121,20 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <div id="t_total" class="total-box"></div>
 <button class="act" onclick="sendText()">Отправить план</button>
 <div id="t_status"></div>
-<p class="muted">Строки вида «Название - цена» у пациента превратятся в этапы лечения. Сумма считается автоматически — берётся последнее число в строке, поэтому номер зуба в сумму не попадёт. Визуальные слайды при этом сохраняются, у пациента они сверху, а этапы с итогом — снизу.</p>
+</div>
+</section>
+
+<section id="s-after">
+<div class="card">
+<h2>Фото после приёма</h2>
+<div class="pat-target" id="target_after"></div>
+<label>Подпись (например, Гигиена — после)</label>
+<input id="af_title" placeholder="Что сделано на приёме">
+<div id="after_files"></div>
+<div class="row"><button class="mini" onclick="addAfterInput()">+ Добавить фото</button></div>
+<button class="act" onclick="sendAfter()">Отправить фото после приёма</button>
+<div id="af_status"></div>
+<p class="muted">Фото можно добавлять сколько угодно — по одному или сразу пакетом. У пациента они появятся во вкладке «История лечения» отдельной карточкой с сегодняшней датой и подписью.</p>
 </div>
 </section>
 
@@ -131,7 +146,6 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <textarea id="c_text" placeholder="Первые 24 часа не полоскать..."></textarea>
 <button class="act" onclick="sendCare()">Отправить рекомендации</button>
 <div id="c_status"></div>
-<p class="muted">Все памятки пациента видны и редактируются в карточке пациента (раздел «Пациенты») — кнопкой «✎» у каждой памятки.</p>
 </div>
 </section>
 
@@ -146,7 +160,6 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <button class="act" onclick="revokeAccess()">Отозвать доступ</button>
 <div id="a_status"></div>
 <div id="a_code"></div>
-<p class="muted">Поле заполняется само, если пациент выбран в полосе сверху. Выдача нового кода стирает старые коды этого номера. «Отозвать доступ» удаляет коды — пациент разлогинится у себя автоматически.</p>
 </div>
 </section>
 
@@ -155,7 +168,6 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <h2>Пациенты</h2>
 <div class="row"><button class="mini" onclick="loadPatients()">↻ Обновить список</button></div>
 <div id="pat_list"><p class="muted">Загружаю...</p></div>
-<p class="muted">В карточке пациента всё редактируется: приём, бонусы, уход, документы, зубы, записи. Кнопки «→ …» сразу выбирают пациента и открывают нужную вкладку.</p>
 </div>
 <div class="card" id="pat_detail" style="display:none">
 <div class="row"><button class="mini" onclick="closePatient()">← Все пациенты</button></div>
@@ -191,7 +203,6 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 <input id="set_key" placeholder="eyJ... или sb_publishable_...">
 <button class="act" onclick="saveSettings()">Сохранить настройки</button>
 <button class="act y" onclick="testConn()">Проверить связь</button>
-<p class="muted">Telegram — дубль в чат клиники. Supabase — синхронизация с приложением пациента. Данные хранятся только в этом браузере.</p>
 </div>
 </section>
 
@@ -275,7 +286,7 @@ function patLabel(p){
 function updatePatTargets(){
   var sel=$('sel_patient');
   if(sel&&sel.value!==curPhone()) sel.value=curPhone();
-  ['target_visual','target_text','target_care','target_chat'].forEach(function(id){
+  ['target_visual','target_text','target_after','target_care','target_chat'].forEach(function(id){
     var el=$(id); if(!el)return;
     el.innerHTML=curPhone()?('Получатель: <b>'+escapeHtml(patLabel(curPhone()))+'</b>'):'Сначала выберите пациента в полосе сверху';
   });
@@ -311,7 +322,7 @@ function pickPatient(p,tab){
   window.scrollTo(0,0);
 }
 
-/* ===== ЕДИНЫЙ ПЛАН: слайды + этапы + сумма в одной записи ===== */
+/* ===== ЕДИНЫЙ ПЛАН ===== */
 async function loadPlanPayload(p){
   var rows=await sbQuery('phone=eq.'+p+'&kind=eq.plan&order=created_at.desc&limit=20&select=*');
   var slides=[],items='',title='',desc='',total='';
@@ -350,13 +361,8 @@ function calcTotalText(){
   if(!text){ box.style.display='none'; return; }
   var total=parsePrices(text);
   box.style.display='block';
-  if(total>0){
-    box.textContent='Итого: '+fmt(total)+' ₽';
-    box.style.fontSize='18px';
-  }else{
-    box.textContent='Цены не найдены — напишите в строках число (например, «Коронка - 75 000»)';
-    box.style.fontSize='13px';
-  }
+  if(total>0){ box.textContent='Итого: '+fmt(total)+' ₽'; box.style.fontSize='18px'; }
+  else{ box.textContent='Цены не найдены — напишите в строках число (например, «Коронка - 75 000»)'; box.style.fontSize='13px'; }
 }
 
 /* tabs */
@@ -401,7 +407,6 @@ async function testConn(){
       var r2=await fetch(u.url+'/rest/v1/trent_data?select=id&limit=1',{headers:{'apikey':u.key,'Authorization':'Bearer '+u.key}});
       if(r2.ok) out.push('✓ Supabase: таблица доступна');
       else if(r2.status===401) out.push('✗ Supabase: ошибка 401 (ключ не принят)');
-      else if(r2.status===42501) out.push('✗ Supabase: нет прав (выполните grant)');
       else out.push('✗ Supabase: ошибка '+r2.status);
     }catch(e){out.push('✗ Supabase: сеть недоступна')}
   } else out.push('• Supabase: не заполнен');
@@ -436,7 +441,7 @@ async function revokeAccess(){
   if(!confirm('Отозвать доступ? Пациент разлогинится в приложении.'))return;
   var olds=await sbQuery('phone=eq.'+p+'&kind=eq.access&select=id');
   if(olds&&olds.length){ for(var i=0;i<olds.length;i++){ await sbDelete(olds[i].id); } }
-  s.className='status';s.textContent='✓ Доступ отозван. Пациент разлогинится при следующей проверке.';
+  s.className='status';s.textContent='✓ Доступ отозван.';
   $('a_code').innerHTML='';
   tgSend('Доступ отозван у пациента +7 '+p);
 }
@@ -454,8 +459,8 @@ function patName(rows){
 async function loadPatients(){
   $('pat_list').innerHTML='<p class="muted">Загружаю...</p>';
   var rows=await sbQuery('select=*&order=created_at.desc&limit=500');
-  if(!rows){$('pat_list').innerHTML='<p class="muted">Нет связи с базой. Проверьте настройки и политику чтения.</p>';return}
-  if(!rows.length){$('pat_list').innerHTML='<p class="muted">Пациентов пока нет. Появятся после записи или выдачи кода.</p>';return}
+  if(!rows){$('pat_list').innerHTML='<p class="muted">Нет связи с базой.</p>';return}
+  if(!rows.length){$('pat_list').innerHTML='<p class="muted">Пациентов пока нет.</p>';return}
   var byPhone={};
   rows.forEach(function(r){
     var p=String(r.phone||''); if(!p)return;
@@ -469,7 +474,7 @@ async function loadPatients(){
     h+='<div class="pat-row" onclick="openPatient(\''+p+'\')">'+
       '<div><div class="pat-name">'+escapeHtml(n||('+'+p))+'</div>'+
       '<div class="pat-info">+7 '+p.slice(0,3)+' '+p.slice(3,6)+'-'+p.slice(6,8)+'-'+p.slice(8,10)+'</div></div>'+
-      '<div class="pat-info" style="text-align:right">план: '+cnt('plan')+' · уход: '+cnt('care')+'<br>приём: '+cnt('appointment')+' · бонус: '+cnt('wallet')+'<br>док: '+cnt('docs')+' · отзыв: '+cnt('survey')+' · сообщ.: '+cnt('chat')+'</div>'+
+      '<div class="pat-info" style="text-align:right">план: '+cnt('plan')+' · уход: '+cnt('care')+' · фото: '+cnt('after')+'<br>приём: '+cnt('appointment')+' · бонус: '+cnt('wallet')+' · зубы: '+cnt('tooth')+'<br>отзыв: '+cnt('survey')+' · сообщ.: '+cnt('chat')+'</div>'+
       '</div>';
   });
   $('pat_list').innerHTML=h;
@@ -494,6 +499,12 @@ function openPatient(p){
 }
 function closePatient(){$('pat_detail').style.display='none';curPat=null;}
 
+/* ===== ВЕСА РАБОТ ДЛЯ ЗДОРОВЬЯ =====
+   Мелкая работа +3%, средняя +7%, крупная +15%, гигиена +5%.
+   База: доля здоровых зубов из 32; вылеченный зуб добавляет свой вес сверх базы. Кэп 100%. */
+var W={small:3,medium:7,big:15};
+var WL={small:'мелкая (+3%)',medium:'средняя (+7%)',big:'крупная (+15%)'};
+
 async function renderPatient(){
   if(!curPat)return;
   $('pat_body').innerHTML='<p class="muted">Загружаю...</p>';
@@ -506,38 +517,43 @@ async function renderPatient(){
   h+='<div class="row" style="margin-top:10px">'+
     '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'visual\')">→ Визуальный план</button>'+
     '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'text\')">→ Текстовый план</button>'+
+    '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'after\')">→ После приёма</button>'+
     '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'care\')">→ Уход</button>'+
     '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'chat\')">→ Чат</button>'+
     '</div>';
 
-  /* ===== ЗДОРОВЬЕ ПО ЗУБАМ (крупный видный блок) ===== */
+  /* ===== ЗДОРОВЬЕ ПО ЗУБАМ (крупный блок с весами) ===== */
   var teeth=patRows.filter(function(r){return r.kind==='tooth'});
-  var hpInfo={hp:0,good:32,bad:0,hyg:false,sickList:[],planList:[],healedList:[]};
-  (function(){
-    var latest={};
-    teeth.forEach(function(r){
-      var p=r.payload||{};
-      if(p.state==='hygiene'){hpInfo.hyg=true;return;}
-      var n=String(p.num||''); if(!n)return;
-      if(!latest[n]) latest[n]=p.state||'plan';
-    });
-    Object.keys(latest).forEach(function(k){
-      var st=latest[k];
-      if(st==='sick') hpInfo.sickList.push(k);
-      else if(st==='plan') hpInfo.planList.push(k);
-      else if(st==='healed') hpInfo.healedList.push(k);
-      if(st==='sick'||st==='plan') hpInfo.bad++;
-    });
-    hpInfo.good=32-hpInfo.bad;
-    hpInfo.hp=Math.min(100,Math.round(hpInfo.good/32*100)+(hpInfo.hyg?5:0));
-  })();
+  var latest={},hyg=false,bonus=0;
+  teeth.forEach(function(r){
+    var p=r.payload||{};
+    if(p.state==='hygiene'){hyg=true;return;}
+    var n=String(p.num||''); if(!n)return;
+    if(!latest[n]) latest[n]=p;
+  });
+  var sickList=[],planList=[],healedList=[];
+  Object.keys(latest).forEach(function(k){
+    var st=latest[k].state||'plan';
+    if(st==='sick') sickList.push(k);
+    else if(st==='plan') planList.push(k);
+    else if(st==='healed') healedList.push(k+' ('+WL[latest[k].weight||'small']+')');
+    if(st==='sick'||st==='plan') bonus+=0;
+  });
+  var bad=Object.keys(latest).filter(function(k){var st=latest[k].state||'plan';return st==='sick'||st==='plan'}).length;
+  /* бонус за вылеченные работы с весом */
+  Object.keys(latest).forEach(function(k){
+    if((latest[k].state||'')==='healed') bonus+=(W[latest[k].weight||'small']||0);
+  });
+  var good=32-bad;
+  var hp=Math.min(100,Math.round(good/32*100)+bonus+(hyg?5:0));
   h+='<div class="slide" style="background:#fff;border:1px solid #eadfc6;border-radius:12px;margin-top:16px">';
   h+='<div class="subhead" style="margin:0;border:none;padding:0">Здоровье зубов</div>';
-  h+='<div class="bal" style="font-size:30px;margin:4px 0">'+hpInfo.hp+'%</div>';
-  h+='<p class="muted" style="margin-top:0">Здоровых зубов: '+hpInfo.good+' из 32 · требуют внимания: '+hpInfo.bad+(hpInfo.hyg?' · гигиена проведена (+5%)':'')+'</p>';
-  if(hpInfo.sickList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#a02020;font-weight:bold">Требуют лечения:</span> '+hpInfo.sickList.map(function(n){return '<span class="chip sick">'+n+'</span>'}).join('')+'</p>';
-  if(hpInfo.planList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#8d6e00;font-weight:bold">В плане:</span> '+hpInfo.planList.map(function(n){return '<span class="chip plan">'+n+'</span>'}).join('')+'</p>';
-  if(hpInfo.healedList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#1c6b2f;font-weight:bold">Вылечены:</span> '+hpInfo.healedList.map(function(n){return '<span class="chip healed">'+n+'</span>'}).join('')+'</p>';
+  h+='<div class="bal" style="font-size:30px;margin:4px 0">'+hp+'%</div>';
+  h+='<p class="muted" style="margin-top:0">Здоровых зубов: '+good+' из 32 · требуют внимания: '+bad+
+    (bonus?' · бонус за работы: +'+bonus+'%':'')+(hyg?' · гигиена +5%':'')+'</p>';
+  if(sickList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#a02020;font-weight:bold">Требуют лечения:</span> '+sickList.map(function(n){return '<span class="chip sick">'+n+'</span>'}).join('')+'</p>';
+  if(planList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#8d6e00;font-weight:bold">В плане:</span> '+planList.map(function(n){return '<span class="chip plan">'+n+'</span>'}).join('')+'</p>';
+  if(healedList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#1c6b2f;font-weight:bold">Вылечены:</span> '+healedList.map(function(n){return '<span class="chip healed">'+n+'</span>'}).join('')+'</p>';
   if(!teeth.length) h+='<p class="muted">Записей пока нет — все зубы считаются здоровыми (100%).</p>';
   h+='</div>';
 
@@ -599,7 +615,21 @@ async function renderPatient(){
     } else h+='<p class="muted">Этапов лечения нет.</p>';
   } else h+='<p class="muted">План не отправлялся.</p>';
 
-  /* ===== УХОД: ВСЕ памятки, каждая редактируется ===== */
+  /* ===== ФОТО ПОСЛЕ ПРИЁМА ===== */
+  var aft=patRows.filter(function(r){return r.kind==='after'});
+  h+='<div class="subhead">Фото после приёма ('+aft.length+')</div>';
+  if(aft.length){
+    aft.slice(0,10).forEach(function(r){
+      var p=r.payload||{};
+      var ph=(p.photos||[]).map(function(u){return '<img src="'+u+'">'}).join('');
+      h+='<div class="slide" style="margin-top:8px"><b style="font-size:14px">'+escapeHtml(p.title||'После приёма')+'</b> <span class="pat-info">· '+fmtDate(r.created_at)+' · фото: '+((p.photos||[]).length)+'</span>'+
+        '<div class="aftthumbs">'+ph+'</div>'+
+        '<div class="row"><button class="edbtn" onclick="editAfterTitle('+r.id+')">✎ Подпись</button>'+
+        '<button class="delbtn" onclick="delRow('+r.id+',\'фото после приёма\')">✕ Удалить у пациента</button></div></div>';
+    });
+  } else h+='<p class="muted">Фото после приёма не загружались.</p>';
+
+  /* ===== УХОД: ВСЕ памятки ===== */
   var cares=patRows.filter(function(r){return r.kind==='care'});
   h+='<div class="subhead">Рекомендации по уходу ('+cares.length+')</div>';
   if(cares.length){
@@ -611,32 +641,6 @@ async function renderPatient(){
         '<button class="delbtn" onclick="delRow('+r.id+',\'уход\')">✕ Удалить у пациента</button></div></div>';
     });
   } else h+='<p class="muted">Памяток нет.</p>';
-
-  /* ===== ДОКУМЕНТЫ (с электронной подписью пациента) ===== */
-  var docs=patRows.filter(function(r){return r.kind==='docs'});
-  var signs=patRows.filter(function(r){return r.kind==='docsign'});
-  h+='<div class="subhead">Документы</div>';
-  if(docs.length){
-    docs.forEach(function(d){
-      var p=d.payload||{};
-      var sgn=signs.find(function(s){return String((s.payload||{}).doc_id)===String(d.id)});
-      var st=sgn
-        ?'<span class="signed">✓ подписано: '+escapeHtml(sgn.payload.name||'—')+' · '+fmtDate(sgn.created_at)+'</span>'
-        :'<span class="unsigned">ожидает подписи</span>';
-      h+='<div class="slide" style="margin-top:8px"><b style="font-size:14px">'+escapeHtml(p.title||'Документ')+'</b> — '+st+
-        (p.text?'<div style="font-size:13px;white-space:pre-wrap;color:#6b6353;margin-top:4px">'+escapeHtml(p.text)+'</div>':'')+
-        (p.link?'<div style="font-size:13px;margin-top:4px"><a href="'+escapeHtml(p.link)+'" target="_blank">открыть файл</a></div>':'')+
-        '<div class="row"><button class="edbtn" onclick="editDoc('+d.id+')">✎ Изменить</button>'+
-        '<button class="delbtn" onclick="delDoc('+d.id+')">✕ Удалить документ</button></div></div>';
-    });
-  } else h+='<p class="muted">Документов нет.</p>';
-  h+='<div class="slide"><label>Отправить документ пациенту</label>'+
-    '<input id="d_title" placeholder="Название (например, Согласие на лечение)">'+
-    '<input id="d_file" type="file" accept=".pdf,image/*,.doc,.docx" style="margin-top:8px">'+
-    '<textarea id="d_text" placeholder="Или текст документа (если без файла и без ссылки)" style="min-height:70px"></textarea>'+
-    '<input id="d_link" placeholder="Или ссылка на файл в интернете">'+
-    '<button class="act y" onclick="sendDoc()">Отправить документ</button>'+
-    '<div id="d_status"></div></div>';
 
   /* ===== ОТЗЫВЫ ===== */
   var srv=patRows.filter(function(r){return r.kind==='survey'});
@@ -657,9 +661,10 @@ async function renderPatient(){
   h+='<div class="subhead">История по зубам</div>';
   if(teeth.length){
     var lbl={healed:'Вылечен',plan:'В плане',sick:'Требует лечения',hygiene:'Гигиена проведена'};
-    teeth.slice(0,10).forEach(function(r){
+    teeth.slice(0,12).forEach(function(r){
       var p=r.payload||{};
-      h+='<div class="trow"><div><b>Зуб '+(p.num?escapeHtml(String(p.num)):'—')+'</b> · '+escapeHtml(lbl[p.state]||p.state||'')+
+      var extra=(p.state==='healed')?' · '+WL[p.weight||'small']:'';
+      h+='<div class="trow"><div><b>Зуб '+(p.num?escapeHtml(String(p.num)):'—')+'</b> · '+escapeHtml(lbl[p.state]||p.state||'')+extra+
         (p.note?' · '+escapeHtml(p.note):'')+
         '<br><span class="pat-info">'+fmtDate(r.created_at)+'</span></div>'+
         '<div><button class="edbtn" onclick="editTooth('+r.id+')">✎</button> '+
@@ -669,6 +674,8 @@ async function renderPatient(){
   h+='<div class="slide"><label>Добавить запись по зубу</label>'+
     '<div class="row"><input id="th_num" type="number" min="11" max="48" placeholder="№ зуба, напр. 36" style="flex:1">'+
     '<select id="th_state" style="flex:1"><option value="healed">Вылечен</option><option value="plan">В плане</option><option value="sick">Требует лечения</option><option value="hygiene">Гигиена проведена (+5%)</option></select></div>'+
+    '<label>Вес вылеченной работы (только для статуса «Вылечен»)</label>'+
+    '<select id="th_weight"><option value="small">Мелкая: пломба, чистка (+3%)</option><option value="medium">Средняя: вкладка, каналы (+7%)</option><option value="big">Крупная: коронка, винир, имплант, мост (+15%)</option></select>'+
     '<input id="th_note" placeholder="Комментарий (например, пломба май)" style="margin-top:8px">'+
     '<button class="act y" onclick="addTooth()">Сохранить запись</button></div>';
 
@@ -710,7 +717,6 @@ function fmt(n){ n=Math.round(Math.abs(Number(n)||0)); return String(n).replace(
 function fmtDate(s){ return s?new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):''; }
 function gotoChat(){ pickPatient(curPat,'chat'); }
 
-/* --- начисление/списание бонусов --- */
 async function addWallet(){
   var dir=$('w_dir').value;
   var sum=Math.round(Number($('w_sum').value));
@@ -726,7 +732,6 @@ async function addWallet(){
   else alert('Не удалось провести операцию: '+r.err+'\n\nЕсли ошибка 401/42501 — в Supabase нужна политика INSERT (anon) для таблицы trent_data.');
 }
 
-/* --- приём --- */
 function editAppt(){
   var ap=(patRows.filter(function(r){return r.kind==='appointment'})[0]||{}).payload||{};
   $('ap_date').value=ap.date||''; $('ap_time').value=ap.time||''; $('ap_title').value=ap.title||'';
@@ -749,7 +754,6 @@ async function delAppts(){
   renderPatient();
 }
 
-/* --- бонусы: правка и удаление --- */
 async function editWallet(id){
   var r=patRows.find(function(x){return x.id===id}); if(!r)return;
   var p=r.payload||{};
@@ -771,7 +775,6 @@ async function delWallet(id){
   else alert('Не удалось удалить: '+r.err);
 }
 
-/* --- уход: правка любой памятки через форму --- */
 var editCtx=null;
 function editCare(id){
   var r=patRows.find(function(x){return x.id===id}); if(!r)return;
@@ -782,28 +785,16 @@ function editCare(id){
   $('c_status').className='status'; $('c_status').textContent='Режим правки: кнопка ниже заменит эту памятку у пациента.';
 }
 
-/* --- документы --- */
-function editDoc(id){
-  var r=patRows.find(function(x){return x.id===id}); if(!r)return;
-  var p=r.payload||{};
-  editCtx={kind:'docs',id:id};
-  $('d_title').value=p.title||''; $('d_text').value=p.text||''; $('d_link').value=p.link||'';
-  if($('d_file')) $('d_file').value='';
-  window.scrollTo(0,document.body.scrollHeight*0.4);
-  var s=$('d_status'); if(s){s.className='status'; s.textContent='Режим правки: кнопка ниже заменит документ у пациента (подпись сбросится).';}
-}
-
-/* --- зубы --- */
 function editTooth(id){
   var r=patRows.find(function(x){return x.id===id}); if(!r)return;
   var p=r.payload||{};
   editCtx={kind:'tooth',id:id};
-  $('th_num').value=p.num||''; $('th_state').value=p.state||'plan'; $('th_note').value=p.note||'';
+  $('th_num').value=p.num||''; $('th_state').value=p.state||'plan'; $('th_weight').value=p.weight||'small'; $('th_note').value=p.note||'';
   window.scrollTo(0,document.body.scrollHeight*0.6);
 }
 async function addTooth(){
   var num=parseInt($('th_num').value,10);
-  var st=$('th_state').value, note=$('th_note').value.trim();
+  var st=$('th_state').value, w=$('th_weight').value, note=$('th_note').value.trim();
   if(st==='hygiene'){
     var rh=await sbInsert({kind:'tooth',phone:curPat,payload:{num:'',state:'hygiene',note:note||'Профессиональная гигиена',ts:Date.now()}});
     if(rh.ok){
@@ -819,11 +810,11 @@ async function addTooth(){
   }
   if(!(num>=11&&num<=48)){alert('Введите номер зуба (11–48)');return}
   if(editCtx&&editCtx.kind==='tooth'){ await sbDelete(editCtx.id); }
-  var r=await sbInsert({kind:'tooth',phone:curPat,payload:{num:num,state:st,note:note,ts:Date.now()}});
+  var r=await sbInsert({kind:'tooth',phone:curPat,payload:{num:num,state:st,weight:(st==='healed'?w:null),note:note,ts:Date.now()}});
   if(r.ok){
     var wasEdit=(editCtx&&editCtx.kind==='tooth'); editCtx=null;
     $('th_num').value='';$('th_note').value='';
-    tgSend('Пациент +7 '+curPat+': зуб '+num+' — '+(st==='healed'?'вылечен':(st==='sick'?'требует лечения':'в плане'))+(wasEdit?' (правка)':''));
+    tgSend('Пациент +7 '+curPat+': зуб '+num+' — '+(st==='healed'?'вылечен ('+WL[w]+')':(st==='sick'?'требует лечения':'в плане'))+(wasEdit?' (правка)':''));
     renderPatient();
   }
   else{editCtx=null; alert('Не удалось сохранить: '+r.err);}
@@ -894,7 +885,71 @@ async function delAllSlides(){
   else alert('Не удалось удалить: '+r.err);
 }
 
-/* визуальный план: редактор слайдов */
+/* ===== ФОТО ПОСЛЕ ПРИЁМА: загрузка ===== */
+function addAfterInput(){
+  var d=document.createElement('div'); d.className='row'; d.style.marginTop='8px';
+  d.innerHTML='<input type="file" accept="image/*" style="flex:1"><button class="pindel" onclick="this.parentNode.remove()">✕</button>';
+  $('after_files').appendChild(d);
+}
+addAfterInput();
+async function uploadAnyFile(file){
+  var c=sbCfg(); if(!c.url||!c.key) return null;
+  var ext=((file.name||'img').split('.').pop()||'jpg').toLowerCase();
+  var name='after-'+curPhone()+'-'+Date.now()+'-'+Math.floor(Math.random()*9999)+'.'+ext;
+  var buckets=['photos','docs'];
+  for(var i=0;i<buckets.length;i++){
+    try{
+      var res=await fetch(c.url+'/storage/v1/object/'+buckets[i]+'/'+name,{
+        method:'POST',
+        headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':file.type||'application/octet-stream'},
+        body:file
+      });
+      if(res.ok) return c.url+'/storage/v1/object/public/'+buckets[i]+'/'+name;
+    }catch(e){}
+  }
+  return null;
+}
+async function sendAfter(){
+  var p=curPhone(), s=$('af_status');
+  if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
+  var title=$('af_title').value.trim();
+  if(!title){s.className='status err';s.textContent='Укажите подпись (что за приём)';return}
+  var files=[];
+  $('after_files').querySelectorAll('input[type=file]').forEach(function(inp){
+    if(inp.files[0]) files.push(inp.files[0]);
+  });
+  if(!files.length){s.className='status err';s.textContent='Добавьте хотя бы одно фото';return}
+  s.className='status'; s.textContent='Загружаю фото ('+files.length+')...';
+  var urls=[];
+  for(var i=0;i<files.length;i++){
+    var up=await uploadAnyFile(files[i]);
+    if(up) urls.push(up);
+  }
+  if(!urls.length){s.className='status err';s.textContent='✗ Файлы не загрузились: проверьте бакет photos в Supabase и политики Storage.';return}
+  var r=await sbInsert({kind:'after',phone:p,payload:{title:title,photos:urls,ts:Date.now()}});
+  if(r.ok){
+    s.textContent='✓ Отправлено ('+urls.length+' фото). У пациента появится во вкладке «История лечения».';
+    $('af_title').value='';
+    $('after_files').innerHTML=''; addAfterInput();
+    tgSend('Пациенту +7 '+p+' загружено фото после приёма: '+title+' ('+urls.length+' шт.)');
+  }else{s.className='status err';s.textContent='✗ Ошибка: '+r.err;}
+}
+function editAfterTitle(id){
+  var r=patRows.find(function(x){return x.id===id}); if(!r)return;
+  var nt=prompt('Новая подпись:', (r.payload||{}).title||'');
+  if(nt===null||!nt.trim())return;
+  (async function(){
+    var d=await sbDelete(id);
+    if(!d.ok){alert('Не удалось изменить: '+d.err);return}
+    var ins=await sbInsert({kind:'after',phone:curPat,payload:{title:nt.trim(),photos:(r.payload||{}).photos||[],ts:Date.now()}});
+    if(!ins.ok){alert('Подпись заменить не вышло: '+ins.err);return}
+    renderPatient();
+  })();
+}
+
+/* ===== ВИЗУАЛЬНЫЙ РЕДАКТОР =====
+   Все объекты (метка, стрелка, кисть, маркер, текст) нумеруются
+   и получают диагноз. «Перенос» двигает любой объект. */
 var slides=[];
 function addSlide(){
   var idx=slides.length;
@@ -912,7 +967,7 @@ function addSlide(){
     '<button class="mini tbtn" onclick="setMode('+idx+',this,\'move\')">✥ Перенос</button>'+
     '<span style="margin-left:6px">'+sw+'</span></div>'+
     '<div class="pinfield" id="pinfield_'+idx+'" style="display:none">'+
-    '<h3>Диагнозы по отметкам</h3>'+
+    '<h3>Объекты и диагнозы</h3>'+
     '<div id="pinlist_'+idx+'"></div>'+
     '</div>'+
     '<div class="row"><button class="mini" onclick="undoSlide('+idx+')">↩ Отменить последнее</button> <button class="mini" onclick="delSlide('+idx+',this)">✕ Удалить слайд</button></div>';
@@ -946,19 +1001,47 @@ function pinPos(st,w,h){
   var cy=st.y-46; if(cy<r+6) cy=st.y+46; if(cy>h-r-6) cy=h-r-6;
   return {x:cx,y:cy};
 }
+/* позиция номера-кружка для любого объекта */
+function itemAnchor(st,w,h){
+  if(st.t==='pin') return pinPos(st,w,h);
+  if(st.t==='arrow') return {x:st.x1,y:st.y1};
+  if(st.t==='brush'||st.t==='marker') return {x:st.pts[0],y:st.pts[1]};
+  if(st.t==='text') return {x:st.x,y:st.y};
+  return {x:st.x||0,y:st.y||0};
+}
+/* расстояние до отрезка — для hit-теста */
+function distSeg(px,py,x1,y1,x2,y2){
+  var dx=x2-x1, dy=y2-y1;
+  var L2=dx*dx+dy*dy;
+  if(L2===0) return Math.hypot(px-x1,py-y1);
+  var t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/L2));
+  return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
+}
 function hitStroke(s,x,y){
   var best=null, bestD=34;
   s.strokes.forEach(function(st){
-    if(st.t!=='pin'&&st.t!=='text')return;
-    var hx=st.x, hy=st.y;
+    var d=Infinity;
     if(st.t==='pin'){
       var p=pinPos(st,s.canvas.width,s.h);
-      hx=p.x; hy=p.y;
+      d=Math.hypot(p.x-x,p.y-y);
+      if(d>bestD) d=Math.hypot(st.x-x,st.y-y);
+    }else if(st.t==='arrow'){
+      d=Math.min(distSeg(x,y,st.x1,st.y1,st.x2,st.y2),Math.hypot(st.x1-x,st.y1-y),Math.hypot(st.x2-x,st.y2-y));
+    }else if(st.t==='brush'||st.t==='marker'){
+      for(var k=0;k<st.pts.length-2;k+=2){
+        d=Math.min(d,distSeg(x,y,st.pts[k],st.pts[k+1],st.pts[k+2],st.pts[k+3]));
+      }
+    }else if(st.t==='text'){
+      d=Math.hypot(st.x-x,st.y-y);
     }
-    var d=Math.hypot(hx-x,hy-y);
     if(d<bestD){bestD=d;best=st;}
   });
   return best;
+}
+function nextN(s){
+  var max=0;
+  s.strokes.forEach(function(z){ if(z.n&&z.n>max) max=z.n; });
+  return max+1;
 }
 function bindDraw(cv,i){
   var start=null, moving=null;
@@ -967,16 +1050,22 @@ function bindDraw(cv,i){
     start=pos(e,cv); moving=null;
     var s=slides[i]; if(!s)return;
     if(s.mode==='move'){
-      s.drag=hitStroke(s,start.x,start.y);
-      if(s.drag) redraw(cv,s);
+      var hit=hitStroke(s,start.x,start.y);
+      if(hit){
+        s.drag={item:hit, snap:JSON.parse(JSON.stringify(hit)), sx:start.x, sy:start.y};
+        redraw(cv,s);
+      }
     }
   };
   cv.onpointermove=function(e){
     var s=slides[i]; if(!s)return;
     var p=pos(e,cv);
     if(s.mode==='move'&&s.drag){
-      s.drag.x=Math.max(0,Math.min(p.x,cv.width));
-      s.drag.y=Math.max(0,Math.min(p.y,s.h));
+      var dx=p.x-s.drag.sx, dy=p.y-s.drag.sy, it=s.drag.item, sn=s.drag.snap;
+      if(it.t==='pin'){ it.x=sn.x+dx; it.y=sn.y+dy; }
+      else if(it.t==='arrow'){ it.x1=sn.x1+dx; it.y1=sn.y1+dy; it.x2=sn.x2+dx; it.y2=sn.y2+dy; }
+      else if(it.t==='brush'||it.t==='marker'){ for(var k=0;k<sn.pts.length;k+=2){ it.pts[k]=sn.pts[k]+dx; it.pts[k+1]=sn.pts[k+1]+dy; } }
+      else if(it.t==='text'){ it.x=sn.x+dx; it.y=sn.y+dy; }
       redraw(cv,s);
       return;
     }
@@ -994,63 +1083,71 @@ function bindDraw(cv,i){
   cv.onpointerup=function(e){
     var s=slides[i];
     if(s&&s.drag){
-      renderPinFields(i);
+      renderItemFields(i);
       s.drag=null; redraw(cv,s);
       start=null; moving=null; return;
     }
     if(!start)return;
     var p=pos(e,cv);
     if(s){
+      if(p.y>s.h+2){start=null;moving=null;return}
       if(s.mode==='pin'){
-        if(p.y>s.h+2){start=null;moving=null;return}
-        var n=1;
-        s.strokes.forEach(function(z){ if(z.t==='pin') n++; });
+        var n=nextN(s);
         s.strokes.push({t:'pin',c:s.color,x:p.x,y:Math.min(p.y,s.h),txt:'',n:n});
-        renderPinFields(i);
-        var lastSel=document.getElementById('pin_sel_'+i+'_'+n);
-        if(lastSel)lastSel.focus();
+        renderItemFields(i);
       }else if(s.mode==='arrow'){
-        if(Math.hypot(p.x-start.x,p.y-start.y)>8) s.strokes.push({t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y});
+        if(Math.hypot(p.x-start.x,p.y-start.y)>8){
+          var n2=nextN(s);
+          s.strokes.push({t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y,txt:'',n:n2});
+          renderItemFields(i);
+        }
       }else if(s.mode==='brush'||s.mode==='marker'){
-        if(moving&&moving.length>=4) s.strokes.push({t:s.mode,c:s.color,pts:moving});
+        if(moving&&moving.length>=4){
+          var n3=nextN(s);
+          s.strokes.push({t:s.mode,c:s.color,pts:moving,txt:'',n:n3});
+          renderItemFields(i);
+        }
       }else if(s.mode==='text'){
-        if(p.y>s.h+2){start=null;moving=null;return}
-        var txt2=prompt('Текст для отметки на фото:');
-        if(txt2) s.strokes.push({t:'text',c:s.color,x:p.x,y:Math.min(p.y,s.h),txt:txt2});
+        var txt2=prompt('Текст на фото (можно оставить пустым — будет только номер):');
+        var n4=nextN(s);
+        s.strokes.push({t:'text',c:s.color,x:p.x,y:Math.min(p.y,s.h),txt:txt2||'',n:n4});
+        renderItemFields(i);
       }
       s.preview=null; redraw(cv,s);
     }
     start=null; moving=null;
   };
 }
-function pinsSorted(s){
-  return s.strokes.filter(function(z){return z.t==='pin'}).sort(function(a,b){return a.n-b.n});
+function itemsSorted(s){
+  return s.strokes.slice().sort(function(a,b){return (a.n||0)-(b.n||0)});
 }
-function renderPinFields(i){
+function renderItemFields(i){
   var s=slides[i]; if(!s)return;
   var list=document.getElementById('pinlist_'+i); if(!list)return;
-  var pins=pinsSorted(s);
-  if(!pins.length){ document.getElementById('pinfield_'+i).style.display='none'; list.innerHTML=''; return; }
+  var items=itemsSorted(s);
+  if(!items.length){ document.getElementById('pinfield_'+i).style.display='none'; list.innerHTML=''; return; }
   document.getElementById('pinfield_'+i).style.display='block';
+  var tname={pin:'метка',arrow:'стрелка',brush:'кисть',marker:'маркер',text:'текст'};
   var all=diagsAll();
   var h='';
-  pins.forEach(function(p){
-    var txt=p.txt||'';
+  items.forEach(function(it){
+    var txt=it.txt||'';
     var isPreset=all.indexOf(txt)>=0;
     var isCustom=txt&&!isPreset;
-    var sel='<select id="pin_sel_'+i+'_'+p.n+'" onchange="setPinDiag('+i+','+p.n+',this.value)">'+
+    var sel='<select id="pin_sel_'+i+'_'+it.n+'" onchange="setPinDiag('+i+','+it.n+',this.value)">'+
       '<option value="">— выберите диагноз —</option>';
-    all.forEach(function(d){
-      sel+='<option value="'+d+'"'+(txt===d?' selected':'')+'>'+d+'</option>';
+    all.forEach(function(dd){
+      sel+='<option value="'+dd+'"'+(txt===dd?' selected':'')+'>'+dd+'</option>';
     });
     sel+='<option value="__custom__"'+(isCustom?' selected':'')+'>Свой диагноз…</option>';
     sel+='</select>';
-    var inp='<input id="pin_custom_'+i+'_'+p.n+'" value="'+String(txt).replace(/"/g,'&quot;')+'" placeholder="Впишите свой диагноз" style="display:'+(isCustom?'block':'none')+'" oninput="setPinText('+i+','+p.n+',this.value)">';
-    var rem='<button class="pindel" title="Добавить свой вариант в список насовсем" style="color:#1c6b2f;display:'+(isCustom?'inline-block':'none')+'" id="pin_rem_'+i+'_'+p.n+'" onclick="rememberDiag('+i+','+p.n+')">✚</button>';
+    var inp='<input id="pin_custom_'+i+'_'+it.n+'" value="'+String(txt).replace(/"/g,'&quot;')+'" placeholder="Впишите свой диагноз" style="display:'+(isCustom?'block':'none')+'" oninput="setPinText('+i+','+it.n+',this.value)">';
+    var rem='<button class="pindel" title="Добавить свой вариант в список насовсем" style="color:#1c6b2f;display:'+(isCustom?'inline-block':'none')+'" id="pin_rem_'+i+'_'+it.n+'" onclick="rememberDiag('+i+','+it.n+')">✚</button>';
     h+='<div class="pinrow">'+
-      '<span class="pinnum" style="background:'+p.c+'">'+p.n+'</span>'+
+      '<span class="pinnum" style="background:'+it.c+'">'+it.n+'</span>'+
+      '<span class="pat-info" style="width:56px;flex-shrink:0">'+tname[it.t]+'</span>'+
       sel+inp+rem+
-      '<button class="pindel" title="Удалить отметку №'+p.n+'" onclick="delPin('+i+','+p.n+')">✕</button>'+
+      '<button class="pindel" title="Удалить объект №'+it.n+'" onclick="delPin('+i+','+it.n+')">✕</button>'+
       '</div>';
   });
   list.innerHTML=h;
@@ -1062,34 +1159,34 @@ function setPinDiag(i,n,val){
   if(val==='__custom__'){
     if(inp){inp.style.display='block';inp.focus();}
     if(rem)rem.style.display='inline-block';
-    s.strokes.forEach(function(z){ if(z.t==='pin'&&z.n===n) z.txt=inp?inp.value.trim():''; });
+    s.strokes.forEach(function(z){ if(z.n===n) z.txt=inp?inp.value.trim():''; });
   }else{
     if(inp)inp.style.display='none';
     if(rem)rem.style.display='none';
-    s.strokes.forEach(function(z){ if(z.t==='pin'&&z.n===n) z.txt=val; });
+    s.strokes.forEach(function(z){ if(z.n===n) z.txt=val; });
   }
   redraw(s.canvas,s);
 }
 function setPinText(i,n,val){
   var s=slides[i]; if(!s)return;
-  s.strokes.forEach(function(z){ if(z.t==='pin'&&z.n===n) z.txt=val; });
+  s.strokes.forEach(function(z){ if(z.n===n) z.txt=val; });
   redraw(s.canvas,s);
 }
 function rememberDiag(i,n){
   var s=slides[i]; if(!s)return;
-  var pin=null;
-  s.strokes.forEach(function(z){ if(z.t==='pin'&&z.n===n) pin=z; });
-  var d=(pin&&pin.txt||'').trim();
+  var it=null;
+  s.strokes.forEach(function(z){ if(z.n===n) it=z; });
+  var d=(it&&it.txt||'').trim();
   if(!d){alert('Сначала впишите свой диагноз в поле ввода');return}
   diagRemember(d);
-  renderPinFields(i);
+  renderItemFields(i);
   var sel=document.getElementById('pin_sel_'+i+'_'+n);
   if(sel)sel.value=d;
 }
 function delPin(i,n){
   var s=slides[i]; if(!s)return;
-  s.strokes=s.strokes.filter(function(z){return !(z.t==='pin'&&z.n===n)});
-  renderPinFields(i);
+  s.strokes=s.strokes.filter(function(z){return z.n!==n});
+  renderItemFields(i);
   redraw(s.canvas,s);
 }
 function setMode(i,btn,m){
@@ -1110,13 +1207,13 @@ function pos(e,cv){
   return {x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height};
 }
 function drawArrow(ctx,x1,y1,x2,y2,c){
-  var ang=Math.atan2(y2-y1,x2-x1),h=16;
+  var ang=Math.atan2(y2-y1,x2-x1),hd=16;
   var col=c||'#e02020';
   ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=5; ctx.lineCap='round';
   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
   ctx.beginPath();ctx.moveTo(x2,y2);
-  ctx.lineTo(x2-h*Math.cos(ang-0.45),y2-h*Math.sin(ang-0.45));
-  ctx.lineTo(x2-h*Math.cos(ang+0.45),y2-h*Math.sin(ang+0.45));
+  ctx.lineTo(x2-hd*Math.cos(ang-0.45),y2-hd*Math.sin(ang-0.45));
+  ctx.lineTo(x2-hd*Math.cos(ang+0.45),y2-hd*Math.sin(ang+0.45));
   ctx.closePath();ctx.fill();
 }
 function drawPin(ctx,s,w,h){
@@ -1130,9 +1227,22 @@ function drawPin(ctx,s,w,h){
   ctx.fillText(s.n,p.x,p.y);
   ctx.textAlign='left';
 }
+/* номер-кружок для не-меток */
+function drawNumBadge(ctx,st){
+  var cv=ctx.canvas;
+  var a=itemAnchor(st,cv.width,sl_h0);
+  var r=18;
+  var x=Math.max(r+4,Math.min(a.x,cv.width-r-4));
+  var y=Math.max(r+4,Math.min(a.y,sl_h0-r-4));
+  ctx.fillStyle=st.c;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 20px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(st.n,x,y);
+  ctx.textAlign='left';
+}
+var sl_h0=0;
 function drawStroke(ctx,s){
   if(!s)return;
-  if(Object.prototype.toString.call(s)==='[object Array]'){drawArrow(ctx,s[0],s[1],s[2],s[3],'#e02020');return}
   if(s.t==='arrow'){drawArrow(ctx,s.x1,s.y1,s.x2,s.y2,s.c);return}
   if(s.t==='brush'){
     ctx.strokeStyle=s.c||'#e02020'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round';
@@ -1157,37 +1267,43 @@ function drawStroke(ctx,s){
   }
 }
 function redraw(cv,sl){
-  var pins=pinsSorted(sl);
-  var legendH=pins.length?pins.length*64+20:0;
+  sl_h0=sl.h;
+  var items=itemsSorted(sl);
+  var legendH=items.length?items.length*110+24:0;
   var newH=sl.h+legendH;
   if(cv.height!==newH) cv.height=newH;
   var ctx=cv.getContext('2d');
   ctx.clearRect(0,0,cv.width,cv.height);
   ctx.drawImage(sl.img,0,0,cv.width,sl.h);
-  sl.strokes.forEach(function(s){ if(s.t!=='pin') drawStroke(ctx,s); });
-  pins.forEach(function(s){ drawPin(ctx,s,cv.width,sl.h); });
+  sl.strokes.forEach(function(s){
+    if(s.t==='pin'){ drawPin(ctx,s,cv.width,sl.h); }
+    else{
+      drawStroke(ctx,s);
+      drawNumBadge(ctx,s);
+    }
+  });
   if(sl.preview&&sl.preview.t!=='pin') drawStroke(ctx,sl.preview);
-  if(sl.drag&&sl.drag.t==='pin') drawPin(ctx,sl.drag,cv.width,sl.h);
-  if(pins.length){
+  if(sl.drag) drawStroke(ctx,sl.drag.item);
+  if(items.length){
     ctx.fillStyle='#fff'; ctx.fillRect(0,sl.h,cv.width,legendH);
     ctx.strokeStyle='#eadfc6'; ctx.beginPath();ctx.moveTo(0,sl.h+0.5);ctx.lineTo(cv.width,sl.h+0.5);ctx.stroke();
-    pins.forEach(function(p,i){
-      var yy=sl.h+14+i*64;
+    items.forEach(function(p,i){
+      var yy=sl.h+16+i*110;
       ctx.fillStyle=p.c;
-      ctx.beginPath();ctx.arc(34,yy+22,22,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#fff';ctx.font='bold 24px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(p.n,34,yy+22);
-      ctx.fillStyle='#1a1a1a';ctx.font='30px "Times New Roman", serif';ctx.textAlign='left';
+      ctx.beginPath();ctx.arc(44,yy+42,34,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='bold 40px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(p.n,44,yy+43);
+      ctx.fillStyle='#1a1a1a';ctx.font='52px "Times New Roman", serif';ctx.textAlign='left';
       var t=p.txt||'(без диагноза)';
-      if(t.length>28)t=t.slice(0,28)+'…';
-      ctx.fillText(t,68,yy+23);
+      if(t.length>20)t=t.slice(0,20)+'…';
+      ctx.fillText(t,92,yy+44);
     });
   }
 }
 function undoSlide(i){
   var s=slides[i]; if(!s||!s.strokes.length)return;
-  var was=s.strokes.pop();
-  if(was.t==='pin') renderPinFields(i);
+  s.strokes.pop();
+  renderItemFields(i);
   redraw(s.canvas,s);
 }
 async function uploadPhoto(dataUrl,name){
@@ -1219,64 +1335,6 @@ async function sendVisual(){
     clearSlides();
     tgSend('Визуальный план для +7 '+p+(($('v_replace').checked)?' заменён':' дополнен')+' ('+finalSlides.length+' слайдов).');
   }else{s.className='status err';s.textContent='✗ Ошибка отправки: '+r.err;}
-}
-
-async function uploadDocFile(file){
-  var c=sbCfg(); if(!c.url||!c.key) return null;
-  var ext=((file.name||'doc').split('.').pop()||'bin').toLowerCase();
-  var name='doc-'+curPat+'-'+Date.now()+'.'+ext;
-  var buckets=['docs','photos'];
-  for(var i=0;i<buckets.length;i++){
-    try{
-      var res=await fetch(c.url+'/storage/v1/object/'+buckets[i]+'/'+name,{
-        method:'POST',
-        headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':file.type||'application/octet-stream'},
-        body:file
-      });
-      if(res.ok) return c.url+'/storage/v1/object/public/'+buckets[i]+'/'+name;
-    }catch(e){}
-  }
-  return null;
-}
-
-async function sendDoc(){
-  if(!curPat){alert('Сначала откройте карточку пациента');return}
-  var title=$('d_title').value.trim(), text=$('d_text').value.trim(), link=$('d_link').value.trim();
-  var file=$('d_file') ? $('d_file').files[0] : null;
-  if(!title){alert('Укажите название документа');return}
-  if(!file && !text && !link){alert('Приложите файл, введите текст или ссылку');return}
-  var s=$('d_status'); if(s){s.className='muted'; s.textContent='Загружаю файл...';}
-  if(file){
-    var up=await uploadDocFile(file);
-    if(!up){ if(s){s.className='status err'; s.textContent='✗ Файл не загрузился: проверьте бакет docs (или photos) в Supabase и политики Storage.';} return; }
-    link=up; text='';
-  }
-  var wasEdit=(editCtx&&editCtx.kind==='docs');
-  if(wasEdit){
-    var olds=patRows.filter(function(r){return r.kind==='docsign'&&String((r.payload||{}).doc_id)===String(editCtx.id)});
-    for(var i=0;i<olds.length;i++){ await sbDelete(olds[i].id); }
-    await sbDelete(editCtx.id);
-  }
-  var r=await sbInsert({kind:'docs',phone:curPat,payload:{title:title,text:text,link:link,ts:Date.now()}});
-  if(r.ok){
-    editCtx=null;
-    $('d_title').value=''; $('d_text').value=''; $('d_link').value='';
-    if($('d_file')) $('d_file').value='';
-    if(s){s.className='status'; s.textContent=wasEdit?'✓ Документ обновлён.':'✓ Документ отправлен. У пациента появится через несколько секунд.';}
-    tgSend('Пациенту +7 '+curPat+(wasEdit?' обновлён':' отправлен')+' документ «'+title+'».');
-    renderPatient();
-  }else{
-    editCtx=null;
-    if(s){s.className='status err'; s.textContent='✗ Ошибка: '+r.err;}
-  }
-}
-async function delDoc(id){
-  if(!confirm('Удалить документ? Он исчезнет и у пациента (вместе с его подписью).'))return;
-  var sgn=patRows.filter(function(r){return r.kind==='docsign'&&String((r.payload||{}).doc_id)===String(id)});
-  for(var i=0;i<sgn.length;i++){ await sbDelete(sgn[i].id); }
-  var r=await sbDelete(id);
-  if(r.ok){ tgSend('Документ удалён у пациента +7 '+curPat); renderPatient(); }
-  else alert('Не удалось удалить: '+r.err);
 }
 
 /* текстовый план и уход */
