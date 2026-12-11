@@ -511,6 +511,7 @@ async function renderPatient(){
     '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'chat\')">→ Чат</button>'+
     '</div>';
 
+  /* ИСПРАВЛЕННЫЙ РАСЧЕТ ЗДОРОВЬЯ */
   var teeth=patRows.filter(function(r){return r.kind==='tooth'});
   var latest={},hyg=false,bonus=0;
   teeth.forEach(function(r){
@@ -525,19 +526,40 @@ async function renderPatient(){
     if(st==='sick') sickList.push(k);
     else if(st==='plan') planList.push(k);
     else if(st==='healed') healedList.push(k+' ('+WL[latest[k].weight||'small']+')');
-    if(st==='sick'||st==='plan') bonus+=0;
   });
-  var bad=Object.keys(latest).filter(function(k){var st=latest[k].state||'plan';return st==='sick'||st==='plan'}).length;
+  
+  // Считаем общий вес для всех зубов, которые в плане или болеют
+  var totalDeduction = 0;
   Object.keys(latest).forEach(function(k){
-    if((latest[k].state||'')==='healed') bonus+=(W[latest[k].weight||'small']||0);
+    var st=latest[k].state||'plan';
+    if(st==='sick' || st==='plan') {
+        // Для больных/плановых зубов вычитаем вес работы (по умолчанию "средняя")
+        totalDeduction += (W[latest[k].weight||'medium'] || 7); 
+    }
   });
-  var good=32-bad;
-  var hp=Math.min(100,Math.round(good/32*100)+bonus+(hyg?5:0));
+  
+  // Базовый процент (100% минус все вычитания за больные зубы)
+  var hp = 100 - totalDeduction;
+  
+  // Если есть вылеченные зубы, возвращаем им вес обратно
+  Object.keys(latest).forEach(function(k){
+    if((latest[k].state||'')==='healed') {
+        hp += (W[latest[k].weight||'small'] || 3);
+    }
+  });
+  
+  // Гигиена дает +5%
+  if (hyg) hp += 5;
+  
+  // Ограничиваем диапазон от 0 до 100
+  if (hp > 100) hp = 100;
+  if (hp < 0) hp = 0;
+
   h+='<div class="slide" style="background:#fff;border:1px solid #eadfc6;border-radius:12px;margin-top:16px">';
   h+='<div class="subhead" style="margin:0;border:none;padding:0">Здоровье зубов</div>';
-  h+='<div class="bal" style="font-size:30px;margin:4px 0">'+hp+'%</div>';
-  h+='<p class="muted" style="margin-top:0">Здоровых зубов: '+good+' из 32 · требуют внимания: '+bad+
-    (bonus?' · бонус за работы: +'+bonus+'%':'')+(hyg?' · гигиена +5%':'')+'</p>';
+  h+='<div class="bal" style="font-size:30px;margin:4px 0">'+Math.round(hp)+'%</div>';
+  h+='<p class="muted" style="margin-top:0">Здоровых зубов: '+(32-Object.keys(latest).length)+' из 32 · требуют внимания: '+Object.keys(latest).length+
+    (totalDeduction?' · вычтено за работы: -'+totalDeduction+'%':'')+(hyg?' · гигиена +5%':'')+'</p>';
   if(sickList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#a02020;font-weight:bold">Требуют лечения:</span> '+sickList.map(function(n){return '<span class="chip sick">'+n+'</span>'}).join('')+'</p>';
   if(planList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#8d6e00;font-weight:bold">В плане:</span> '+planList.map(function(n){return '<span class="chip plan">'+n+'</span>'}).join('')+'</p>';
   if(healedList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#1c6b2f;font-weight:bold">Вылечены:</span> '+healedList.map(function(n){return '<span class="chip healed">'+n+'</span>'}).join('')+'</p>';
