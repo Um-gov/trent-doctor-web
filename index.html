@@ -1,5 +1,4 @@
-# Часть 1: разметка + стили
-part_a = r'''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -59,9 +58,8 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .pat-info{font-size:12px;color:#8a8272;font-style:italic}
 .thumb{width:130px;text-align:center}
 .thumb img{width:100%;border-radius:8px;border:1px solid #eadfc6}
-.aftthumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
-.aftthumbs .aft{width:86px;text-align:center}
-.aftthumbs img{width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #eadfc6;display:block;margin:0 auto}
+.aftthumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.aftthumbs img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #eadfc6;display:block;margin:0 auto}
 .delbtn{padding:5px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:12px;margin-top:4px}
 .edbtn{padding:5px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#111;cursor:pointer;font-family:inherit;font-size:12px;margin-top:4px}
 .subhead{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:16px 0 6px;border-bottom:1px solid #eadfc6;padding-bottom:4px}
@@ -210,6 +208,1249 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 
 </main>
 <script>
-'''
-open('p1.html','w').write(part_a)
-print('Часть 1 записана:', len(part_a), 'символов')
+var LSK={token:'trent_tg_token',chat:'trent_tg_chat',url:'trent_sb_url',key:'trent_sb_key',diag:'trent_diagnoses',pat:'trent_cur_pat'};
+function $(id){return document.getElementById(id)}
+function digits(p){return (p||'').replace(/\D/g,'').slice(-10)}
+function sbCfg(){return {url:(localStorage.getItem(LSK.url)||'').trim().replace(/\/+$/,''), key:(localStorage.getItem(LSK.key)||'').trim()}}
+function tgCfg(){return {token:(localStorage.getItem(LSK.token)||'').trim(), chat:(localStorage.getItem(LSK.chat)||'').trim()}}
+
+/* ===== СПРАВОЧНИК ДИАГНОЗОВ ===== */
+var DIAG_BASE=['Кариес','Глубокий кариес','Пульпит','Периодонтит','Гингивит','Пародонтит',
+'Трещина / скол эмали','Клиновидный дефект','Старая пломба изношена','Нужна замена пломбы',
+'Нужна коронка','Нужен винир','Нужен мост','Имплантация','Удаление зуба','Удаление зуба мудрости',
+'Профессиональная гигиена','Кровоточивость дёсен','Прикорневой кариес','Нужен снимок (КЛКТ)',
+'Здоров — наблюдение','Под вопросом, нужен осмотр'];
+function diagsAll(){
+  var mine=[];
+  try{ mine=JSON.parse(localStorage.getItem(LSK.diag)||'[]'); }catch(e){ mine=[]; }
+  return DIAG_BASE.concat(mine.filter(function(d){return DIAG_BASE.indexOf(d)<0}));
+}
+function diagRemember(d){
+  d=(d||'').trim(); if(!d)return;
+  var mine=[];
+  try{ mine=JSON.parse(localStorage.getItem(LSK.diag)||'[]'); }catch(e){ mine=[]; }
+  if(diagsAll().indexOf(d)>=0)return;
+  mine.push(d);
+  localStorage.setItem(LSK.diag,JSON.stringify(mine));
+}
+
+function sbHeaders(key){return {'apikey':key,'Authorization':'Bearer '+key,'Content-Type':'application/json'}}
+
+async function sbInsert(row){
+  var c=sbCfg(); if(!c.url||!c.key||c.url.indexOf('xxxx')>=0) return {ok:false,err:'нет настроек Supabase'};
+  try{
+    var res=await fetch(c.url+'/rest/v1/trent_data',{method:'POST',headers:sbHeaders(c.key),'Prefer':'return=minimal',body:JSON.stringify(row)});
+    if(res.ok) return {ok:true};
+    var t=await res.text(); return {ok:false,err:res.status+' '+t.slice(0,200)};
+  }catch(e){return {ok:false,err:'сеть: '+e.message}}
+}
+
+async function sbQuery(params){
+  var c=sbCfg(); if(!c.url||!c.key) return null;
+  try{
+    var res=await fetch(c.url+'/rest/v1/trent_data?'+params,{headers:{'apikey':c.key,'Authorization':'Bearer '+c.key}});
+    if(!res.ok) return null;
+    return await res.json();
+  }catch(e){return null}
+}
+
+async function sbDelete(id){
+  var c=sbCfg(); if(!c.url||!c.key) return {ok:false,err:'нет настроек Supabase'};
+  try{
+    var res=await fetch(c.url+'/rest/v1/trent_data?id=eq.'+id,{method:'DELETE',headers:{'apikey':c.key,'Authorization':'Bearer '+c.key}});
+    if(res.ok) return {ok:true};
+    var t=await res.text();
+    return {ok:false,err:res.status+' '+t.slice(0,200)};
+  }catch(e){return {ok:false,err:'сеть: '+e.message}}
+}
+
+async function tgSend(text){
+  var c=tgCfg(); if(!c.token||!c.chat) return;
+  try{
+    await fetch('https://api.telegram.org/bot'+c.token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:c.chat,text:text})});
+  }catch(e){}
+}
+
+/* ===== ВЫБРАННЫЙ ПАЦИЕНТ ===== */
+var patOptions=[];
+function curPhone(){ return localStorage.getItem(LSK.pat)||''; }
+function setCurPhone(p){
+  p=digits(p);
+  if(p) localStorage.setItem(LSK.pat,p); else localStorage.removeItem(LSK.pat);
+  updatePatTargets();
+}
+function patLabel(p){
+  var o=patOptions.find(function(x){return x.p===p});
+  return o?(o.name?o.name+' — ':'')+'+7 '+p:'+7 '+p;
+}
+function updatePatTargets(){
+  var sel=$('sel_patient');
+  if(sel&&sel.value!==curPhone()) sel.value=curPhone();
+  ['target_visual','target_text','target_after','target_care','target_chat'].forEach(function(id){
+    var el=$(id); if(!el)return;
+    el.innerHTML=curPhone()?('Получатель: <b>'+escapeHtml(patLabel(curPhone()))+'</b>'):'Сначала выберите пациента в полосе сверху';
+  });
+  var ap=$('a_phone');
+  if(ap&&curPhone()&&!ap.value.trim()) ap.value=curPhone();
+}
+async function loadPatientOptions(){
+  var rows=await sbQuery('select=*&order=created_at.desc&limit=500');
+  if(!rows){ return; }
+  var byPhone={};
+  rows.forEach(function(r){
+    var p=String(r.phone||''); if(!p)return;
+    if(!byPhone[p]) byPhone[p]=[];
+    byPhone[p].push(r);
+  });
+  patOptions=[];
+  Object.keys(byPhone).forEach(function(p){
+    patOptions.push({p:p,name:patName(byPhone[p])});
+  });
+  var sel=$('sel_patient');
+  if(sel){
+    sel.innerHTML='<option value="">— выберите из списка —</option>'+patOptions.map(function(o){
+      return '<option value="'+o.p+'">'+escapeHtml(o.name?o.name+' — ':'')+'+7 '+o.p+'</option>';
+    }).join('');
+    sel.value=curPhone();
+  }
+  updatePatTargets();
+}
+function pickPatient(p,tab){
+  setCurPhone(p);
+  updatePatTargets();
+  document.querySelector('nav button[data-t="'+tab+'"]').click();
+  window.scrollTo(0,0);
+}
+
+/* ===== ЕДИНЫЙ ПЛАН ===== */
+async function loadPlanPayload(p){
+  var rows=await sbQuery('phone=eq.'+p+'&kind=eq.plan&order=created_at.desc&limit=20&select=*');
+  var slides=[],items='',title='',desc='',total='';
+  (rows||[]).forEach(function(r){
+    var pl=r.payload||{};
+    if(!slides.length&&Array.isArray(pl.slides)) slides=pl.slides;
+    if(!items&&pl.items) items=pl.items;
+    if(!title&&pl.title) title=pl.title;
+    if(!desc&&pl.desc) desc=pl.desc;
+    if(!total&&pl.total) total=pl.total;
+  });
+  return {slides:slides,items:items,title:title,desc:desc,total:total,rows:rows||[]};
+}
+async function savePlanPayload(p,payload,oldRows){
+  for(var i=0;i<oldRows.length;i++){ await sbDelete(oldRows[i].id); }
+  return await sbInsert({kind:'plan',phone:p,payload:payload});
+}
+
+/* ===== АВТОСУММА ПО ЦЕНАМ ===== */
+function parsePrices(text){
+  var total=0;
+  (text||'').split(/\r?\n/).forEach(function(line){
+    if(!line.trim())return;
+    var m=line.match(/(\d{1,3}(?:[ \u00A0,]\d{3})+|\d+)(?=\s*(?:₽|руб\.?|р\.?|\s*$))/gi);
+    if(m){
+      var num=m[m.length-1].replace(/[ ,\u00A0]/g,'');
+      var v=parseFloat(num);
+      if(!isNaN(v)&&v>0) total+=v;
+    }
+  });
+  return total;
+}
+function calcTotalText(){
+  var box=$('t_total');
+  var text=($('t_text').value||'').trim();
+  if(!text){ box.style.display='none'; return; }
+  var total=parsePrices(text);
+  box.style.display='block';
+  if(total>0){ box.textContent='Итого: '+fmt(total)+' ₽'; box.style.fontSize='18px'; }
+  else{ box.textContent='Цены не найдены — напишите в строках число (например, «Коронка - 75 000»)'; box.style.fontSize='13px'; }
+}
+
+/* tabs */
+document.querySelectorAll('nav button').forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});
+    document.querySelectorAll('main section').forEach(function(x){x.classList.remove('on')});
+    b.classList.add('on'); $('s-'+b.dataset.t).classList.add('on');
+    if(b.dataset.t==='chat') refreshChat(false);
+    if(b.dataset.t==='patients') loadPatients();
+  };
+});
+
+$('t_text').addEventListener('input', calcTotalText);
+
+/* settings */
+function fillSettings(){
+  $('set_token').value=localStorage.getItem(LSK.token)||'';
+  $('set_chat').value=localStorage.getItem(LSK.chat)||'';
+  $('set_url').value=localStorage.getItem(LSK.url)||'';
+  $('set_key').value=localStorage.getItem(LSK.key)||'';
+}
+function saveSettings(){
+  localStorage.setItem(LSK.token,$('set_token').value.trim());
+  localStorage.setItem(LSK.chat,$('set_chat').value.trim());
+  localStorage.setItem(LSK.url,$('set_url').value.trim().replace(/\/+$/,''));
+  localStorage.setItem(LSK.key,$('set_key').value.trim());
+  testConn();
+}
+async function testConn(){
+  var s=$('conn_state');
+  var t=tgCfg(), u=sbCfg(); var out=[];
+  if(t.token&&t.chat){
+    try{
+      var r=await fetch('https://api.telegram.org/bot'+t.token+'/getMe');
+      var j=await r.json();
+      out.push((j.ok?'✓ Telegram: бот @'+j.result.username+' доступен':'✗ Telegram: токен отклонён'));
+    }catch(e){out.push('✗ Telegram: сеть недоступна')}
+  } else out.push('• Telegram: не заполнен');
+  if(u.url&&u.key&&u.url.indexOf('xxxx')<0){
+    try{
+      var r2=await fetch(u.url+'/rest/v1/trent_data?select=id&limit=1',{headers:{'apikey':u.key,'Authorization':'Bearer '+u.key}});
+      if(r2.ok) out.push('✓ Supabase: таблица доступна');
+      else if(r2.status===401) out.push('✗ Supabase: ошибка 401 (ключ не принят)');
+      else out.push('✗ Supabase: ошибка '+r2.status);
+    }catch(e){out.push('✗ Supabase: сеть недоступна')}
+  } else out.push('• Supabase: не заполнен');
+  s.innerHTML=out.join('<br>');
+  s.className='status'+(out.some(function(x){return x.indexOf('✗')===0})?' err':'');
+  $('conn').textContent=(out.some(function(x){return x.indexOf('✓')===0}))?'онлайн':'офлайн';
+}
+
+/* доступ */
+async function issueCode(){
+  var p=digits($('a_phone').value)||curPhone(), n=$('a_name').value.trim();
+  var s=$('a_status');
+  if(p.length!==10){s.className='status err';s.textContent='Введите телефон: 10 цифр';return}
+  var code=String(Math.floor(100000+Math.random()*900000));
+  var olds=await sbQuery('phone=eq.'+p+'&kind=eq.access&select=id');
+  if(olds&&olds.length){ for(var i=0;i<olds.length;i++){ await sbDelete(olds[i].id); } }
+  var r=await sbInsert({kind:'access',phone:p,payload:{code:code,name:n}});
+  if(r.ok){
+    s.className='status';s.textContent='✓ Код сохранён. Прежние коды этого номера отозваны.';
+    $('a_code').innerHTML='<div class="codebox">'+code+'</div>';
+    tgSend('Код доступа для +7 ('+p.slice(0,3)+') '+p.slice(3,6)+'-'+p.slice(6,10)+' ('+n+'): '+code);
+    loadPatientOptions();
+  }else{
+    s.className='status err';s.textContent='✗ Не удалось сохранить код: '+r.err;
+    $('a_code').innerHTML='';
+  }
+}
+async function revokeAccess(){
+  var p=digits($('a_phone').value)||curPhone();
+  var s=$('a_status');
+  if(p.length!==10){s.className='status err';s.textContent='Введите телефон: 10 цифр';return}
+  if(!confirm('Отозвать доступ? Пациент разлогинится в приложении.'))return;
+  var olds=await sbQuery('phone=eq.'+p+'&kind=eq.access&select=id');
+  if(olds&&olds.length){ for(var i=0;i<olds.length;i++){ await sbDelete(olds[i].id); } }
+  s.className='status';s.textContent='✓ Доступ отозван.';
+  $('a_code').innerHTML='';
+  tgSend('Доступ отозван у пациента +7 '+p);
+}
+
+/* ===== ПАЦИЕНТЫ ===== */
+var curPat=null, patRows=[];
+
+function patName(rows){
+  var n='';
+  rows.forEach(function(r){ if(r.kind==='access'&&r.payload&&r.payload.name) n=r.payload.name; });
+  if(!n) rows.forEach(function(r){ if(r.kind==='booking'&&r.payload&&r.payload.name) n=r.payload.name; });
+  return n;
+}
+
+async function loadPatients(){
+  $('pat_list').innerHTML='<p class="muted">Загружаю...</p>';
+  var rows=await sbQuery('select=*&order=created_at.desc&limit=500');
+  if(!rows){$('pat_list').innerHTML='<p class="muted">Нет связи с базой.</p>';return}
+  if(!rows.length){$('pat_list').innerHTML='<p class="muted">Пациентов пока нет.</p>';return}
+  var byPhone={};
+  rows.forEach(function(r){
+    var p=String(r.phone||''); if(!p)return;
+    if(!byPhone[p]) byPhone[p]=[];
+    byPhone[p].push(r);
+  });
+  var h='';
+  Object.keys(byPhone).forEach(function(p){
+    var rs=byPhone[p], n=patName(rs);
+    var cnt=function(k){var c=0;rs.forEach(function(r){if(r.kind===k)c++});return c};
+    h+='<div class="pat-row" onclick="openPatient(\''+p+'\')">'+
+      '<div><div class="pat-name">'+escapeHtml(n||('+'+p))+'</div>'+
+      '<div class="pat-info">+7 '+p.slice(0,3)+' '+p.slice(3,6)+'-'+p.slice(6,8)+'-'+p.slice(8,10)+'</div></div>'+
+      '<div class="pat-info" style="text-align:right">план: '+cnt('plan')+' · уход: '+cnt('care')+' · фото: '+cnt('after')+'<br>приём: '+cnt('appointment')+' · бонус: '+cnt('wallet')+' · зубы: '+cnt('tooth')+'<br>отзыв: '+cnt('survey')+' · сообщ.: '+cnt('chat')+'</div>'+
+      '</div>';
+  });
+  $('pat_list').innerHTML=h;
+  patOptions=[];
+  Object.keys(byPhone).forEach(function(p){ patOptions.push({p:p,name:patName(byPhone[p])}); });
+  var sel=$('sel_patient');
+  if(sel){
+    sel.innerHTML='<option value="">— выберите из списка —</option>'+patOptions.map(function(o){
+      return '<option value="'+o.p+'">'+escapeHtml(o.name?o.name+' — ':'')+'+7 '+o.p+'</option>';
+    }).join('');
+    sel.value=curPhone();
+  }
+  updatePatTargets();
+}
+
+function openPatient(p){
+  curPat=p;
+  $('pat_detail').style.display='block';
+  $('pat_body').innerHTML='<p class="muted">Загружаю...</p>';
+  renderPatient();
+  window.scrollTo(0,0);
+}
+function closePatient(){$('pat_detail').style.display='none';curPat=null;}
+
+/* ===== ВЕСА РАБОТ ДЛЯ ЗДОРОВЬЯ =====
+   Мелкая работа +3%, средняя +7%, крупная +15%, гигиена +5%.
+   База: доля здоровых зубов из 32; вылеченный зуб добавляет свой вес сверх базы. Кэп 100%. */
+var W={small:3,medium:7,big:15};
+var WL={small:'мелкая (+3%)',medium:'средняя (+7%)',big:'крупная (+15%)'};
+
+async function renderPatient(){
+  if(!curPat)return;
+  $('pat_body').innerHTML='<p class="muted">Загружаю...</p>';
+  var rows=await sbQuery('phone=eq.'+curPat+'&order=created_at.desc&limit=300');
+  patRows=rows||[];
+  var name=patName(patRows);
+  var h='<h2 style="margin-top:4px">'+escapeHtml(name||('Пациент +7 '+curPat))+'</h2>';
+  h+='<div class="pat-info">Телефон: +7 '+curPat+'</div>';
+
+  h+='<div class="row" style="margin-top:10px">'+
+    '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'visual\')">→ Визуальный план</button>'+
+    '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'text\')">→ Текстовый план</button>'+
+    '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'after\')">→ После приёма</button>'+
+    '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'care\')">→ Уход</button>'+
+    '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'chat\')">→ Чат</button>'+
+    '</div>';
+
+  /* ===== ЗДОРОВЬЕ ПО ЗУБАМ (крупный блок с весами) ===== */
+  var teeth=patRows.filter(function(r){return r.kind==='tooth'});
+  var latest={},hyg=false,bonus=0;
+  teeth.forEach(function(r){
+    var p=r.payload||{};
+    if(p.state==='hygiene'){hyg=true;return;}
+    var n=String(p.num||''); if(!n)return;
+    if(!latest[n]) latest[n]=p;
+  });
+  var sickList=[],planList=[],healedList=[];
+  Object.keys(latest).forEach(function(k){
+    var st=latest[k].state||'plan';
+    if(st==='sick') sickList.push(k);
+    else if(st==='plan') planList.push(k);
+    else if(st==='healed') healedList.push(k+' ('+WL[latest[k].weight||'small']+')');
+    if(st==='sick'||st==='plan') bonus+=0;
+  });
+  var bad=Object.keys(latest).filter(function(k){var st=latest[k].state||'plan';return st==='sick'||st==='plan'}).length;
+  /* бонус за вылеченные работы с весом */
+  Object.keys(latest).forEach(function(k){
+    if((latest[k].state||'')==='healed') bonus+=(W[latest[k].weight||'small']||0);
+  });
+  var good=32-bad;
+  var hp=Math.min(100,Math.round(good/32*100)+bonus+(hyg?5:0));
+  h+='<div class="slide" style="background:#fff;border:1px solid #eadfc6;border-radius:12px;margin-top:16px">';
+  h+='<div class="subhead" style="margin:0;border:none;padding:0">Здоровье зубов</div>';
+  h+='<div class="bal" style="font-size:30px;margin:4px 0">'+hp+'%</div>';
+  h+='<p class="muted" style="margin-top:0">Здоровых зубов: '+good+' из 32 · требуют внимания: '+bad+
+    (bonus?' · бонус за работы: +'+bonus+'%':'')+(hyg?' · гигиена +5%':'')+'</p>';
+  if(sickList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#a02020;font-weight:bold">Требуют лечения:</span> '+sickList.map(function(n){return '<span class="chip sick">'+n+'</span>'}).join('')+'</p>';
+  if(planList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#8d6e00;font-weight:bold">В плане:</span> '+planList.map(function(n){return '<span class="chip plan">'+n+'</span>'}).join('')+'</p>';
+  if(healedList.length) h+='<p style="font-size:13px;margin:4px 0"><span style="color:#1c6b2f;font-weight:bold">Вылечены:</span> '+healedList.map(function(n){return '<span class="chip healed">'+n+'</span>'}).join('')+'</p>';
+  if(!teeth.length) h+='<p class="muted">Записей пока нет — все зубы считаются здоровыми (100%).</p>';
+  h+='</div>';
+
+  /* ===== ПРИЁМ ===== */
+  var appts=patRows.filter(function(r){return r.kind==='appointment'});
+  h+='<div class="subhead">Приём</div>';
+  if(appts.length){
+    var ap=appts[0].payload||{};
+    h+='<p class="muted">Назначен: '+escapeHtml(ap.date||'—')+(ap.time?' '+escapeHtml(ap.time):'')+' · '+escapeHtml(ap.title||'Приём')+'</p>';
+    h+='<div class="row"><button class="mini" onclick="editAppt()">✎ Изменить приём</button>'+
+      '<button class="mini" style="color:#a02020" onclick="delAppts()">✕ Отменить приём</button></div>';
+  } else h+='<p class="muted">Приём не назначен.</p>';
+  h+='<div class="slide"><label>Назначить приём (заменит текущий у пациента)</label>'+
+    '<div class="row"><input id="ap_date" type="date" style="flex:1.2"><input id="ap_time" type="time" style="flex:1"></div>'+
+    '<input id="ap_title" placeholder="Что за приём (например, Гигиена)" style="margin-top:8px">'+
+    '<button class="act y" onclick="sendAppt()">Записать пациента</button></div>';
+
+  /* ===== БОНУСЫ ===== */
+  var wals=patRows.filter(function(r){return r.kind==='wallet'});
+  var bal=0; wals.forEach(function(r){ bal+=Number((r.payload||{}).delta)||0; });
+  h+='<div class="subhead">Бонусный счёт</div>';
+  h+='<div class="bal">'+fmt(bal)+' ₽</div>';
+  if(wals.length){
+    wals.slice(0,5).forEach(function(r){
+      var p=r.payload||{};
+      var d=Number(p.delta)||0;
+      h+='<div class="trow"><div>'+(d>=0?'+':'−')+' '+fmt(d)+' ₽<br><span class="pat-info">'+escapeHtml(p.note||(d>=0?'Начисление':'Списание'))+' · '+fmtDate(r.created_at)+'</span></div>'+
+        '<div><button class="edbtn" onclick="editWallet('+r.id+')">✎</button> '+
+        '<button class="delbtn" onclick="delWallet('+r.id+')">✕</button></div></div>';
+    });
+  }
+  h+='<div class="slide"><label>Начислить / списать бонусы</label>'+
+    '<div class="row"><select id="w_dir" style="flex:1"><option value="+">Начислить</option><option value="-">Списать</option></select>'+
+    '<input id="w_sum" type="number" placeholder="500" style="flex:1"></div>'+
+    '<input id="w_note" placeholder="Комментарий (например, за визит)" style="margin-top:8px">'+
+    '<button class="act y" onclick="addWallet()">Провести операцию</button></div>';
+
+  /* ===== ПЛАН ===== */
+  var pl=patRows.filter(function(r){return r.kind==='plan'&&((r.payload&&r.payload.slides&&r.payload.slides.length)||(r.payload&&r.payload.items))})[0];
+  h+='<div class="subhead">План лечения у пациента</div>';
+  if(pl){
+    var sl=(pl.payload&&pl.payload.slides)||[];
+    var it=(pl.payload&&pl.payload.items)||'';
+    var tt=(pl.payload&&pl.payload.total)?Number(pl.payload.total):0;
+    if(sl.length){
+      h+='<div class="row">';
+      sl.forEach(function(s,i){
+        var src=(s&&s.src)?s.src:s;
+        h+='<div class="thumb"><img src="'+src+'"><button class="delbtn" onclick="delPlanSlide('+i+')">✕ Слайд '+(i+1)+'</button></div>';
+      });
+      h+='</div>';
+      h+='<button class="delbtn" style="width:100%;margin-top:10px" onclick="delAllSlides()">🗑 Удалить все слайды</button>';
+    } else h+='<p class="muted">Слайдов нет.</p>';
+    if(it){
+      h+='<div class="slide" style="margin-top:8px"><div style="font-size:13px;white-space:pre-wrap">'+escapeHtml(it)+'</div>'+
+        (tt>0?'<div class="bal" style="text-align:right">Итого: '+fmt(tt)+' ₽</div>':'')+
+        '<div class="row"><button class="edbtn" onclick="editPlanText()">✎ Изменить этапы</button>'+
+        '<button class="delbtn" onclick="delPlanItems()">✕ Убрать этапы (слайды останутся)</button></div></div>';
+    } else h+='<p class="muted">Этапов лечения нет.</p>';
+  } else h+='<p class="muted">План не отправлялся.</p>';
+
+  /* ===== ФОТО ПОСЛЕ ПРИЁМА ===== */
+  var aft=patRows.filter(function(r){return r.kind==='after'});
+  h+='<div class="subhead">Фото после приёма ('+aft.length+')</div>';
+  if(aft.length){
+    aft.slice(0,10).forEach(function(r){
+      var p=r.payload||{};
+      var ph=(p.photos||[]).map(function(x){
+        var src=(typeof x==='string')?x:(x.src||x.url||'');
+        var lbl=(typeof x==='object'&&x.label)?x.label:'';
+        return '<div style="text-align:center"><img src="'+src+'">'+(lbl?'<span class="pat-info">'+lbl+'</span>':'')+'</div>';
+      }).join('');
+      h+='<div class="slide" style="margin-top:8px"><b style="font-size:14px">'+escapeHtml(p.title||'После приёма')+'</b> <span class="pat-info">· '+fmtDate(r.created_at)+' · фото: '+((p.photos||[]).length)+'</span>'+
+        '<div class="aftthumbs">'+ph+'</div>'+
+        '<div class="row"><button class="edbtn" onclick="editAfterTitle('+r.id+')">✎ Подпись</button>'+
+        '<button class="delbtn" onclick="delRow('+r.id+',\'фото после приёма\')">✕ Удалить у пациента</button></div></div>';
+    });
+  } else h+='<p class="muted">Фото после приёма не загружались.</p>';
+
+  /* ===== УХОД: ВСЕ памятки ===== */
+  var cares=patRows.filter(function(r){return r.kind==='care'});
+  h+='<div class="subhead">Рекомендации по уходу ('+cares.length+')</div>';
+  if(cares.length){
+    cares.forEach(function(r){
+      h+='<div class="slide" style="margin-top:8px">'+
+        '<span class="pat-info">'+fmtDate(r.created_at)+'</span>'+
+        '<div style="font-size:13px;white-space:pre-wrap;margin-top:4px">'+escapeHtml((r.payload&&r.payload.text)||'')+'</div>'+
+        '<div class="row"><button class="edbtn" onclick="editCare('+r.id+')">✎ Изменить</button>'+
+        '<button class="delbtn" onclick="delRow('+r.id+',\'уход\')">✕ Удалить у пациента</button></div></div>';
+    });
+  } else h+='<p class="muted">Памяток нет.</p>';
+
+  /* ===== ОТЗЫВЫ ===== */
+  var srv=patRows.filter(function(r){return r.kind==='survey'});
+  h+='<div class="subhead">Отзывы пациента ('+srv.length+')</div>';
+  if(srv.length){
+    srv.slice(0,5).forEach(function(r){
+      var p=r.payload||{};
+      var stars='★★★★★'.slice(0,Number(p.stars)||0);
+      h+='<div class="trow"><div><span class="stars-s">'+escapeHtml(stars)+'</span>'+
+        (p.appt?' <span class="pat-info">приём '+escapeHtml(p.appt)+'</span>':'')+
+        (p.feel?'<div style="margin-top:4px">'+escapeHtml(p.feel)+'</div>':'')+
+        '<span class="pat-info">'+fmtDate(r.created_at)+'</span></div>'+
+        '<button class="delbtn" onclick="delSurvey('+r.id+')">✕</button></div>';
+    });
+  } else h+='<p class="muted">Пациент пока ничего не оценивал.</p>';
+
+  /* ===== ИСТОРИЯ ПО ЗУБАМ ===== */
+  h+='<div class="subhead">История по зубам</div>';
+  if(teeth.length){
+    var lbl={healed:'Вылечен',plan:'В плане',sick:'Требует лечения',hygiene:'Гигиена проведена'};
+    teeth.slice(0,12).forEach(function(r){
+      var p=r.payload||{};
+      var extra=(p.state==='healed')?' · '+WL[p.weight||'small']:'';
+      h+='<div class="trow"><div><b>Зуб '+(p.num?escapeHtml(String(p.num)):'—')+'</b> · '+escapeHtml(lbl[p.state]||p.state||'')+extra+
+        (p.note?' · '+escapeHtml(p.note):'')+
+        '<br><span class="pat-info">'+fmtDate(r.created_at)+'</span></div>'+
+        '<div><button class="edbtn" onclick="editTooth('+r.id+')">✎</button> '+
+        '<button class="delbtn" onclick="delTooth('+r.id+')">✕</button></div></div>';
+    });
+  } else h+='<p class="muted">Записей по зубам нет.</p>';
+  h+='<div class="slide"><label>Добавить запись по зубу</label>'+
+    '<div class="row"><input id="th_num" type="number" min="11" max="48" placeholder="№ зуба, напр. 36" style="flex:1">'+
+    '<select id="th_state" style="flex:1"><option value="healed">Вылечен</option><option value="plan">В плане</option><option value="sick">Требует лечения</option><option value="hygiene">Гигиена проведена (+5%)</option></select></div>'+
+    '<label>Вес вылеченной работы (только для статуса «Вылечен»)</label>'+
+    '<select id="th_weight"><option value="small">Мелкая: пломба, чистка (+3%)</option><option value="medium">Средняя: вкладка, каналы (+7%)</option><option value="big">Крупная: коронка, винир, имплант, мост (+15%)</option></select>'+
+    '<input id="th_note" placeholder="Комментарий (например, пломба май)" style="margin-top:8px">'+
+    '<button class="act y" onclick="addTooth()">Сохранить запись</button></div>';
+
+  /* ===== ДОСТУП / ЗАПИСИ ===== */
+  var acc=patRows.filter(function(r){return r.kind==='access'})[0];
+  h+='<div class="subhead">Доступ</div>';
+  if(acc){
+    h+='<p class="muted">Код: '+escapeHtml((acc.payload&&acc.payload.code)||'—')+' · выдан '+fmtDate(acc.created_at)+'</p>';
+    h+='<div class="row"><button class="mini" style="color:#a02020" onclick="revokeAccessCur()">Отозвать доступ</button></div>';
+  }
+  else h+='<p class="muted">Код не выдавался или отозван.</p>';
+
+  var bks=patRows.filter(function(r){return r.kind==='booking'});
+  h+='<div class="subhead">Записи с сайта</div>';
+  if(bks.length){
+    bks.slice(0,5).forEach(function(r){
+      var b=r.payload||{};
+      h+='<div class="trow"><div><b>'+escapeHtml(b.name||'—')+'</b> · настрой: '+escapeHtml(b.mood||'—')+
+        '<br><span class="pat-info">'+fmtDate(r.created_at)+'</span></div>'+
+        '<button class="delbtn" onclick="delBooking('+r.id+')">✕</button></div>';
+    });
+  } else h+='<p class="muted">Пациент не записывался.</p>';
+
+  /* ===== ЧАТ ===== */
+  var chats=patRows.filter(function(r){return r.kind==='chat'});
+  h+='<div class="subhead">Чат (последние сообщения)</div>';
+  if(chats.length){
+    chats.slice(0,10).forEach(function(r){
+      var m=r.payload||{};
+      h+='<div class="msg '+(m.from==='doctor'?'doctor':'patient')+'">'+escapeHtml(m.text||'')+'<br><small style="color:#999">'+(m.from==='doctor'?'Вы':'Пациент')+' · '+fmtDate(r.created_at)+'</small></div>';
+    });
+    h+='<div class="row"><button class="mini" onclick="gotoChat()">Открыть чат (правка и удаление)</button></div>';
+  } else h+='<p class="muted">Сообщений нет.</p>';
+
+  $('pat_body').innerHTML=h;
+}
+
+function fmt(n){ n=Math.round(Math.abs(Number(n)||0)); return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
+function fmtDate(s){ return s?new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):''; }
+function gotoChat(){ pickPatient(curPat,'chat'); }
+
+async function addWallet(){
+  var dir=$('w_dir').value;
+  var sum=Math.round(Number($('w_sum').value));
+  var note=$('w_note').value.trim();
+  if(!sum){alert('Введите сумму');return}
+  var delta=dir==='-'?-sum:sum;
+  var r=await sbInsert({kind:'wallet',phone:curPat,payload:{delta:delta,note:note||(delta>0?'Начисление':'Списание'),ts:Date.now()}});
+  if(r.ok){
+    $('w_sum').value=''; $('w_note').value='';
+    tgSend('Пациенту +7 '+curPat+(delta>0?' начислено ':' списано ')+fmt(sum)+' ₽'+(note?' ('+note+')':''));
+    renderPatient();
+  }
+  else alert('Не удалось провести операцию: '+r.err+'\n\nЕсли ошибка 401/42501 — в Supabase нужна политика INSERT (anon) для таблицы trent_data.');
+}
+
+function editAppt(){
+  var ap=(patRows.filter(function(r){return r.kind==='appointment'})[0]||{}).payload||{};
+  $('ap_date').value=ap.date||''; $('ap_time').value=ap.time||''; $('ap_title').value=ap.title||'';
+  window.scrollTo(0,document.body.scrollHeight*0.4);
+}
+async function sendAppt(){
+  var date=$('ap_date').value, time=$('ap_time').value, title=$('ap_title').value.trim();
+  if(!date){alert('Укажите дату приёма');return}
+  var olds=patRows.filter(function(r){return r.kind==='appointment'});
+  for(var i=0;i<olds.length;i++){ await sbDelete(olds[i].id); }
+  var r=await sbInsert({kind:'appointment',phone:curPat,payload:{date:date,time:time,title:title}});
+  if(r.ok){ tgSend('Пациенту +7 '+curPat+' назначен приём: '+(title||'приём')+' '+date+(time?' '+time:'')); renderPatient(); }
+  else alert('Не удалось назначить приём: '+r.err);
+}
+async function delAppts(){
+  if(!confirm('Отменить приём? Карточка приёма исчезнет и у пациента.'))return;
+  var olds=patRows.filter(function(r){return r.kind==='appointment'});
+  for(var i=0;i<olds.length;i++){ await sbDelete(olds[i].id); }
+  tgSend('Приём пациента +7 '+curPat+' отменён врачом.');
+  renderPatient();
+}
+
+async function editWallet(id){
+  var r=patRows.find(function(x){return x.id===id}); if(!r)return;
+  var p=r.payload||{};
+  var ns=prompt('Новая сумма (со знаком минус — списание, например -500):', p.delta||0);
+  if(ns===null)return;
+  ns=Math.round(Number(ns)); if(isNaN(ns)||ns===0){alert('Введите ненулевую сумму');return}
+  var nn=prompt('Комментарий:', p.note||''); if(nn===null)return;
+  var d=await sbDelete(id);
+  if(!d.ok){alert('Не удалось изменить: '+d.err);return}
+  var ins=await sbInsert({kind:'wallet',phone:curPat,payload:{delta:ns,note:nn,ts:Date.now()}});
+  if(!ins.ok){alert('Старое удалено, новое сохранить не вышло: '+ins.err);return}
+  tgSend('Пациенту +7 '+curPat+' скорректирована бонусная операция: '+(ns>0?'+':'−')+fmt(ns)+' ₽');
+  renderPatient();
+}
+async function delWallet(id){
+  if(!confirm('Удалить операцию? Баланс у пациента пересчитается.'))return;
+  var r=await sbDelete(id);
+  if(r.ok){ tgSend('Пациенту +7 '+curPat+' удалена бонусная операция.'); renderPatient(); }
+  else alert('Не удалось удалить: '+r.err);
+}
+
+var editCtx=null;
+function editCare(id){
+  var r=patRows.find(function(x){return x.id===id}); if(!r)return;
+  editCtx={kind:'care',id:id};
+  setCurPhone(curPat);
+  $('c_text').value=(r.payload&&r.payload.text)||'';
+  document.querySelector('nav button[data-t="care"]').click();
+  $('c_status').className='status'; $('c_status').textContent='Режим правки: кнопка ниже заменит эту памятку у пациента.';
+}
+
+function editTooth(id){
+  var r=patRows.find(function(x){return x.id===id}); if(!r)return;
+  var p=r.payload||{};
+  editCtx={kind:'tooth',id:id};
+  $('th_num').value=p.num||''; $('th_state').value=p.state||'plan'; $('th_weight').value=p.weight||'small'; $('th_note').value=p.note||'';
+  window.scrollTo(0,document.body.scrollHeight*0.6);
+}
+async function addTooth(){
+  var num=parseInt($('th_num').value,10);
+  var st=$('th_state').value, w=$('th_weight').value, note=$('th_note').value.trim();
+  if(st==='hygiene'){
+    var rh=await sbInsert({kind:'tooth',phone:curPat,payload:{num:'',state:'hygiene',note:note||'Профессиональная гигиена',ts:Date.now()}});
+    if(rh.ok){
+      var wasEditH=(editCtx&&editCtx.kind==='tooth');
+      if(wasEditH){ await sbDelete(editCtx.id); }
+      editCtx=null;
+      $('th_num').value='';$('th_note').value='';
+      tgSend('Пациенту +7 '+curPat+' проведена гигиена: здоровье +5%.');
+      renderPatient();
+    }
+    else{editCtx=null; alert('Не удалось сохранить: '+rh.err);}
+    return;
+  }
+  if(!(num>=11&&num<=48)){alert('Введите номер зуба (11–48)');return}
+  if(editCtx&&editCtx.kind==='tooth'){ await sbDelete(editCtx.id); }
+  var r=await sbInsert({kind:'tooth',phone:curPat,payload:{num:num,state:st,weight:(st==='healed'?w:null),note:note,ts:Date.now()}});
+  if(r.ok){
+    var wasEdit=(editCtx&&editCtx.kind==='tooth'); editCtx=null;
+    $('th_num').value='';$('th_note').value='';
+    tgSend('Пациент +7 '+curPat+': зуб '+num+' — '+(st==='healed'?'вылечен ('+WL[w]+')':(st==='sick'?'требует лечения':'в плане'))+(wasEdit?' (правка)':''));
+    renderPatient();
+  }
+  else{editCtx=null; alert('Не удалось сохранить: '+r.err);}
+}
+async function delTooth(id){
+  if(!confirm('Удалить запись по зубу? Она исчезнет и у пациента, здоровье пересчитается.'))return;
+  var r=await sbDelete(id);
+  if(r.ok) renderPatient(); else alert('Не удалось удалить: '+r.err);
+}
+
+async function delSurvey(id){
+  if(!confirm('Удалить этот отзыв из панели врача?'))return;
+  var r=await sbDelete(id);
+  if(r.ok) renderPatient(); else alert('Не удалось удалить: '+r.err);
+}
+
+async function delBooking(id){
+  if(!confirm('Удалить заявку с сайта?'))return;
+  var r=await sbDelete(id);
+  if(r.ok) renderPatient(); else alert('Не удалось удалить: '+r.err);
+}
+
+async function revokeAccessCur(){
+  if(!confirm('Отозвать доступ? Пациент разлогинится в приложении.'))return;
+  var olds=patRows.filter(function(r){return r.kind==='access'});
+  for(var i=0;i<olds.length;i++){ await sbDelete(olds[i].id); }
+  tgSend('Доступ отозван у пациента +7 '+curPat);
+  renderPatient();
+}
+
+async function delRow(id,kind){
+  if(!confirm('Удалить эту запись? Она исчезнет и в приложении пациента.'))return;
+  var r=await sbDelete(id);
+  if(r.ok){ renderPatient(); tgSend('Удалено ('+kind+') для пациента +7 '+curPat); }
+  else alert('Не удалось удалить: '+r.err+'\n\nЕсли ошибка 401/42501 — в Supabase нужна политика DELETE (anon) для таблицы trent_data.');
+}
+
+function editPlanText(){
+  var pl=patRows.filter(function(r){return r.kind==='plan'&&(r.payload&&r.payload.items)})[0];
+  if(!pl)return;
+  editCtx={kind:'planitems'};
+  setCurPhone(curPat);
+  $('t_text').value=(pl.payload&&pl.payload.items)||'';
+  document.querySelector('nav button[data-t="text"]').click();
+  calcTotalText();
+  $('t_status').className='status'; $('t_status').textContent='Режим правки: кнопка ниже заменит этапы у пациента (слайды сохранятся).';
+}
+async function delPlanItems(){
+  if(!confirm('Убрать этапы лечения? Слайды у пациента останутся.'))return;
+  var cur=await loadPlanPayload(curPat);
+  var r=await savePlanPayload(curPat,{slides:cur.slides,items:'',title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total},cur.rows);
+  if(r.ok){ tgSend('Этапы лечения удалены у пациента +7 '+curPat); renderPatient(); }
+  else alert('Не удалось удалить: '+r.err);
+}
+async function delPlanSlide(idx){
+  if(!confirm('Удалить слайд №'+(idx+1)+'? Он исчезнет и в приложении пациента.'))return;
+  var cur=await loadPlanPayload(curPat);
+  cur.slides.splice(idx,1);
+  var r=await savePlanPayload(curPat,{slides:cur.slides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total},cur.rows);
+  if(r.ok){ tgSend('Слайд удалён из плана пациента +7 '+curPat+' (осталось '+cur.slides.length+').'); renderPatient(); }
+  else alert('Не удалось удалить: '+r.err);
+}
+async function delAllSlides(){
+  if(!confirm('Удалить ВСЕ слайды визуального плана? Этапы лечения останутся.'))return;
+  var cur=await loadPlanPayload(curPat);
+  var r=await savePlanPayload(curPat,{slides:[],items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total},cur.rows);
+  if(r.ok){ tgSend('Все слайды плана пациента +7 '+curPat+' удалены.'); renderPatient(); }
+  else alert('Не удалось удалить: '+r.err);
+}
+
+/* ===== ФОТО ПОСЛЕ ПРИЁМА: загрузка ===== */
+function addAfterInput(){
+  var d=document.createElement('div'); d.className='row'; d.style.marginTop='8px';
+  d.innerHTML='<select style="flex:0 0 110px"><option value="До">До</option><option value="После">После</option></select>'+
+    '<input type="file" accept="image/*" style="flex:1">'+
+    '<button class="pindel" onclick="this.parentNode.remove()">✕</button>';
+  $('after_files').appendChild(d);
+}
+addAfterInput();
+
+async function uploadAnyFile(file){
+  var c=sbCfg(); if(!c.url||!c.key) return null;
+  var ext=((file.name||'img').split('.').pop()||'jpg').toLowerCase();
+  var name='after-'+curPhone()+'-'+Date.now()+'-'+Math.floor(Math.random()*9999)+'.'+ext;
+  var buckets=['photos','docs'];
+  for(var i=0;i<buckets.length;i++){
+    try{
+      var res=await fetch(c.url+'/storage/v1/object/'+buckets[i]+'/'+name,{
+        method:'POST',
+        headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':file.type||'application/octet-stream'},
+        body:file
+      });
+      if(res.ok) return c.url+'/storage/v1/object/public/'+buckets[i]+'/'+name;
+    }catch(e){}
+  }
+  return null;
+}
+
+async function sendAfter(){
+  var p=curPhone(), s=$('af_status');
+  if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
+  var title=$('af_title').value.trim();
+  if(!title){s.className='status err';s.textContent='Укажите подпись (что за приём)';return}
+  
+  var items=[];
+  $('after_files').querySelectorAll('.row').forEach(function(row){
+    var sel=row.querySelector('select');
+    var inp=row.querySelector('input[type=file]');
+    if(inp&&inp.files[0]) items.push({file:inp.files[0], label:sel?sel.value:'После'});
+  });
+  
+  if(!items.length){s.className='status err';s.textContent='Добавьте хотя бы одно фото';return}
+  
+  s.className='status'; s.textContent='Загружаю фото ('+items.length+')...';
+  var photos=[];
+  for(var i=0;i<items.length;i++){
+    var up=await uploadAnyFile(items[i].file);
+    if(up) photos.push({src:up, label:items[i].label});
+  }
+  
+  if(!photos.length){s.className='status err';s.textContent='✗ Файлы не загрузились: проверьте бакет photos в Supabase и политики Storage.';return}
+  
+  var r=await sbInsert({kind:'after',phone:p,payload:{title:title,photos:photos,ts:Date.now()}});
+  if(r.ok){
+    var nDo=photos.filter(function(x){return x.label==='До'}).length;
+    var nPosle=photos.length-nDo;
+    s.textContent='✓ Отправлено: фото «До» — '+nDo+', «После» — '+nPosle+'. У пациента появится во вкладке «История лечения».';
+    $('af_title').value='';
+    $('after_files').innerHTML=''; addAfterInput();
+    tgSend('Пациенту +7 '+p+' загружено после приёма «'+title+'»: «До» — '+nDo+', «После» — '+nPosle+'.');
+  }else{s.className='status err';s.textContent='✗ Ошибка: '+r.err;}
+}
+
+function editAfterTitle(id){
+  var r=patRows.find(function(x){return x.id===id}); if(!r)return;
+  var nt=prompt('Новая подпись:', (r.payload||{}).title||'');
+  if(nt===null||!nt.trim())return;
+  (async function(){
+    var d=await sbDelete(id);
+    if(!d.ok){alert('Не удалось изменить: '+d.err);return}
+    var ins=await sbInsert({kind:'after',phone:curPat,payload:{title:nt.trim(),photos:(r.payload||{}).photos||[],ts:Date.now()}});
+    if(!ins.ok){alert('Подпись заменить не вышло: '+ins.err);return}
+    renderPatient();
+  })();
+}
+
+/* ===== ВИЗУАЛЬНЫЙ РЕДАКТОР =====
+   Все объекты (метка, стрелка, кисть, маркер, текст) нумеруются
+   и получают диагноз. «Перенос» двигает любой объект. */
+var slides=[];
+function addSlide(){
+  var idx=slides.length;
+  var d=document.createElement('div'); d.className='slide'; d.dataset.idx=idx;
+  var colors=[['#e02020','Красный'],['#f2b705','Жёлтый'],['#1c6b2f','Зелёный'],['#2b6cd4','Синий'],['#111111','Чёрный'],['#ffffff','Белый']];
+  var sw=colors.map(function(c,i){return '<span class="sw'+(i===0?' on':'')+'" style="background:'+c[0]+'" title="'+c[1]+'" onclick="setColor('+idx+',this,\''+c[0]+'\')"></span>'}).join('');
+  d.innerHTML='<label>Фото для слайда '+(idx+1)+'</label><input type="file" accept="image/*" onchange="loadSlide(this,'+idx+')">'+
+    '<canvas style="display:none"></canvas>'+
+    '<div class="row" id="tools_'+idx+'" style="margin-top:8px;display:none">'+
+    '<button class="mini tbtn on" onclick="setMode('+idx+',this,\'pin\')">① Метка</button>'+
+    '<button class="mini tbtn" onclick="setMode('+idx+',this,\'arrow\')">➤ Стрелка</button>'+
+    '<button class="mini tbtn" onclick="setMode('+idx+',this,\'brush\')">✎ Кисть</button>'+
+    '<button class="mini tbtn" onclick="setMode('+idx+',this,\'marker\')">🖍 Маркер</button>'+
+    '<button class="mini tbtn" onclick="setMode('+idx+',this,\'text\')">Т Текст</button>'+
+    '<button class="mini tbtn" onclick="setMode('+idx+',this,\'move\')">✥ Перенос</button>'+
+    '<span style="margin-left:6px">'+sw+'</span></div>'+
+    '<div class="pinfield" id="pinfield_'+idx+'" style="display:none">'+
+    '<h3>Объекты и диагнозы</h3>'+
+    '<div id="pinlist_'+idx+'"></div>'+
+    '</div>'+
+    '<div class="row"><button class="mini" onclick="undoSlide('+idx+')">↩ Отменить последнее</button> <button class="mini" onclick="delSlide('+idx+',this)">✕ Удалить слайд</button></div>';
+  $('slides').appendChild(d);
+  slides.push({img:null,h:0,strokes:[],canvas:null,mode:'pin',color:'#e02020',drag:null});
+}
+function clearSlides(){slides=[];$('slides').innerHTML='';}
+function delSlide(i,btn){slides[i]=null;btn.closest('.slide').remove();}
+function loadSlide(inp,i){
+  var f=inp.files[0]; if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      var cv=inp.closest('.slide').querySelector('canvas');
+      var max=1200, k=Math.min(1,max/img.width);
+      cv.width=Math.round(img.width*k);
+      cv.style.display='block';
+      document.getElementById('tools_'+i).style.display='flex';
+      slides[i]={img:img,h:Math.round(img.height*k),strokes:[],canvas:cv,mode:'pin',color:'#e02020',drag:null};
+      redraw(cv,slides[i]);
+      bindDraw(cv,i);
+    };
+    img.src=e.target.result;
+  };
+  rd.readAsDataURL(f);
+}
+function pinPos(st,w,h){
+  var r=16;
+  var cx=Math.max(r+6,Math.min(st.x,w-r-6));
+  var cy=st.y-46; if(cy<r+6) cy=st.y+46; if(cy>h-r-6) cy=h-r-6;
+  return {x:cx,y:cy};
+}
+/* позиция номера-кружка для любого объекта */
+function itemAnchor(st,w,h){
+  if(st.t==='pin') return pinPos(st,w,h);
+  if(st.t==='arrow') return {x:st.x1,y:st.y1};
+  if(st.t==='brush'||st.t==='marker') return {x:st.pts[0],y:st.pts[1]};
+  if(st.t==='text') return {x:st.x,y:st.y};
+  return {x:st.x||0,y:st.y||0};
+}
+/* расстояние до отрезка — для hit-теста */
+function distSeg(px,py,x1,y1,x2,y2){
+  var dx=x2-x1, dy=y2-y1;
+  var L2=dx*dx+dy*dy;
+  if(L2===0) return Math.hypot(px-x1,py-y1);
+  var t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/L2));
+  return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
+}
+function hitStroke(s,x,y){
+  var best=null, bestD=34;
+  s.strokes.forEach(function(st){
+    var d=Infinity;
+    if(st.t==='pin'){
+      var p=pinPos(st,s.canvas.width,s.h);
+      d=Math.hypot(p.x-x,p.y-y);
+      if(d>bestD) d=Math.hypot(st.x-x,st.y-y);
+    }else if(st.t==='arrow'){
+      d=Math.min(distSeg(x,y,st.x1,st.y1,st.x2,st.y2),Math.hypot(st.x1-x,st.y1-y),Math.hypot(st.x2-x,st.y2-y));
+    }else if(st.t==='brush'||st.t==='marker'){
+      for(var k=0;k<st.pts.length-2;k+=2){
+        d=Math.min(d,distSeg(x,y,st.pts[k],st.pts[k+1],st.pts[k+2],st.pts[k+3]));
+      }
+    }else if(st.t==='text'){
+      d=Math.hypot(st.x-x,st.y-y);
+    }
+    if(d<bestD){bestD=d;best=st;}
+  });
+  return best;
+}
+function nextN(s){
+  var max=0;
+  s.strokes.forEach(function(z){ if(z.n&&z.n>max) max=z.n; });
+  return max+1;
+}
+function bindDraw(cv,i){
+  var start=null, moving=null;
+  cv.onpointerdown=function(e){
+    if(cv.setPointerCapture)try{cv.setPointerCapture(e.pointerId)}catch(x){}
+    start=pos(e,cv); moving=null;
+    var s=slides[i]; if(!s)return;
+    if(s.mode==='move'){
+      var hit=hitStroke(s,start.x,start.y);
+      if(hit){
+        s.drag={item:hit, snap:JSON.parse(JSON.stringify(hit)), sx:start.x, sy:start.y};
+        redraw(cv,s);
+      }
+    }
+  };
+  cv.onpointermove=function(e){
+    var s=slides[i]; if(!s)return;
+    var p=pos(e,cv);
+    if(s.mode==='move'&&s.drag){
+      var dx=p.x-s.drag.sx, dy=p.y-s.drag.sy, it=s.drag.item, sn=s.drag.snap;
+      if(it.t==='pin'){ it.x=sn.x+dx; it.y=sn.y+dy; }
+      else if(it.t==='arrow'){ it.x1=sn.x1+dx; it.y1=sn.y1+dy; it.x2=sn.x2+dx; it.y2=sn.y2+dy; }
+      else if(it.t==='brush'||it.t==='marker'){ for(var k=0;k<sn.pts.length;k+=2){ it.pts[k]=sn.pts[k]+dx; it.pts[k+1]=sn.pts[k+1]+dy; } }
+      else if(it.t==='text'){ it.x=sn.x+dx; it.y=sn.y+dy; }
+      redraw(cv,s);
+      return;
+    }
+    if(!start)return;
+    if(s.mode==='arrow'){
+      s.preview={t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y};
+      redraw(cv,s);
+    }else if(s.mode==='brush'||s.mode==='marker'){
+      if(!moving) moving=[start.x,start.y];
+      moving.push(p.x,p.y);
+      s.preview={t:s.mode,c:s.color,pts:moving};
+      redraw(cv,s);
+    }
+  };
+  cv.onpointerup=function(e){
+    var s=slides[i];
+    if(s&&s.drag){
+      renderItemFields(i);
+      s.drag=null; redraw(cv,s);
+      start=null; moving=null; return;
+    }
+    if(!start)return;
+    var p=pos(e,cv);
+    if(s){
+      if(p.y>s.h+2){start=null;moving=null;return}
+      if(s.mode==='pin'){
+        var n=nextN(s);
+        s.strokes.push({t:'pin',c:s.color,x:p.x,y:Math.min(p.y,s.h),txt:'',n:n});
+        renderItemFields(i);
+      }else if(s.mode==='arrow'){
+        if(Math.hypot(p.x-start.x,p.y-start.y)>8){
+          var n2=nextN(s);
+          s.strokes.push({t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y,txt:'',n:n2});
+          renderItemFields(i);
+        }
+      }else if(s.mode==='brush'||s.mode==='marker'){
+        if(moving&&moving.length>=4){
+          var n3=nextN(s);
+          s.strokes.push({t:s.mode,c:s.color,pts:moving,txt:'',n:n3});
+          renderItemFields(i);
+        }
+      }else if(s.mode==='text'){
+        var txt2=prompt('Текст на фото (можно оставить пустым — будет только номер):');
+        var n4=nextN(s);
+        s.strokes.push({t:'text',c:s.color,x:p.x,y:Math.min(p.y,s.h),txt:txt2||'',n:n4});
+        renderItemFields(i);
+      }
+      s.preview=null; redraw(cv,s);
+    }
+    start=null; moving=null;
+  };
+}
+function itemsSorted(s){
+  return s.strokes.slice().sort(function(a,b){return (a.n||0)-(b.n||0)});
+}
+function renderItemFields(i){
+  var s=slides[i]; if(!s)return;
+  var list=document.getElementById('pinlist_'+i); if(!list)return;
+  var items=itemsSorted(s);
+  if(!items.length){ document.getElementById('pinfield_'+i).style.display='none'; list.innerHTML=''; return; }
+  document.getElementById('pinfield_'+i).style.display='block';
+  var tname={pin:'метка',arrow:'стрелка',brush:'кисть',marker:'маркер',text:'текст'};
+  var all=diagsAll();
+  var h='';
+  items.forEach(function(it){
+    var txt=it.txt||'';
+    var isPreset=all.indexOf(txt)>=0;
+    var isCustom=txt&&!isPreset;
+    var sel='<select id="pin_sel_'+i+'_'+it.n+'" onchange="setPinDiag('+i+','+it.n+',this.value)">'+
+      '<option value="">— выберите диагноз —</option>';
+    all.forEach(function(dd){
+      sel+='<option value="'+dd+'"'+(txt===dd?' selected':'')+'>'+dd+'</option>';
+    });
+    sel+='<option value="__custom__"'+(isCustom?' selected':'')+'>Свой диагноз…</option>';
+    sel+='</select>';
+    var inp='<input id="pin_custom_'+i+'_'+it.n+'" value="'+String(txt).replace(/"/g,'&quot;')+'" placeholder="Впишите свой диагноз" style="display:'+(isCustom?'block':'none')+'" oninput="setPinText('+i+','+it.n+',this.value)">';
+    var rem='<button class="pindel" title="Добавить свой вариант в список насовсем" style="color:#1c6b2f;display:'+(isCustom?'inline-block':'none')+'" id="pin_rem_'+i+'_'+it.n+'" onclick="rememberDiag('+i+','+it.n+')">✚</button>';
+    h+='<div class="pinrow">'+
+      '<span class="pinnum" style="background:'+it.c+'">'+it.n+'</span>'+
+      '<span class="pat-info" style="width:56px;flex-shrink:0">'+tname[it.t]+'</span>'+
+      sel+inp+rem+
+      '<button class="pindel" title="Удалить объект №'+it.n+'" onclick="delPin('+i+','+it.n+')">✕</button>'+
+      '</div>';
+  });
+  list.innerHTML=h;
+}
+function setPinDiag(i,n,val){
+  var s=slides[i]; if(!s)return;
+  var inp=document.getElementById('pin_custom_'+i+'_'+n);
+  var rem=document.getElementById('pin_rem_'+i+'_'+n);
+  if(val==='__custom__'){
+    if(inp){inp.style.display='block';inp.focus();}
+    if(rem)rem.style.display='inline-block';
+    s.strokes.forEach(function(z){ if(z.n===n) z.txt=inp?inp.value.trim():''; });
+  }else{
+    if(inp)inp.style.display='none';
+    if(rem)rem.style.display='none';
+    s.strokes.forEach(function(z){ if(z.n===n) z.txt=val; });
+  }
+  redraw(s.canvas,s);
+}
+function setPinText(i,n,val){
+  var s=slides[i]; if(!s)return;
+  s.strokes.forEach(function(z){ if(z.n===n) z.txt=val; });
+  redraw(s.canvas,s);
+}
+function rememberDiag(i,n){
+  var s=slides[i]; if(!s)return;
+  var it=null;
+  s.strokes.forEach(function(z){ if(z.n===n) it=z; });
+  var d=(it&&it.txt||'').trim();
+  if(!d){alert('Сначала впишите свой диагноз в поле ввода');return}
+  diagRemember(d);
+  renderItemFields(i);
+  var sel=document.getElementById('pin_sel_'+i+'_'+n);
+  if(sel)sel.value=d;
+}
+function delPin(i,n){
+  var s=slides[i]; if(!s)return;
+  s.strokes=s.strokes.filter(function(z){return z.n!==n});
+  renderItemFields(i);
+  redraw(s.canvas,s);
+}
+function setMode(i,btn,m){
+  var s=slides[i]; if(!s)return;
+  s.mode=m; s.preview=null; s.drag=null;
+  var row=document.getElementById('tools_'+i);
+  if(row){row.querySelectorAll('.tbtn').forEach(function(b){b.classList.remove('on')}); btn.classList.add('on');}
+  if(s.canvas&&s.img) redraw(s.canvas,s);
+}
+function setColor(i,btn,c){
+  var s=slides[i]; if(!s)return;
+  s.color=c;
+  var row=document.getElementById('tools_'+i);
+  if(row){row.querySelectorAll('.sw').forEach(function(b){b.classList.remove('on')}); btn.classList.add('on');}
+}
+function pos(e,cv){
+  var r=cv.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height};
+}
+function drawArrow(ctx,x1,y1,x2,y2,c){
+  var ang=Math.atan2(y2-y1,x2-x1),hd=16;
+  var col=c||'#e02020';
+  ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=5; ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-hd*Math.cos(ang-0.45),y2-hd*Math.sin(ang-0.45));
+  ctx.lineTo(x2-hd*Math.cos(ang+0.45),y2-hd*Math.sin(ang+0.45));
+  ctx.closePath();ctx.fill();
+}
+function drawPin(ctx,s,w,h){
+  var r=16;
+  var p=pinPos(s,w,h);
+  ctx.strokeStyle=s.c; ctx.lineWidth=3; ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(s.x,s.y);ctx.stroke();
+  ctx.fillStyle=s.c;
+  ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 18px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(s.n,p.x,p.y);
+  ctx.textAlign='left';
+}
+/* номер-кружок для не-меток */
+function drawNumBadge(ctx,st){
+  var cv=ctx.canvas;
+  var a=itemAnchor(st,cv.width,sl_h0);
+  var r=18;
+  var x=Math.max(r+4,Math.min(a.x,cv.width-r-4));
+  var y=Math.max(r+4,Math.min(a.y,sl_h0-r-4));
+  ctx.fillStyle=st.c;
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff';ctx.font='bold 20px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(st.n,x,y);
+  ctx.textAlign='left';
+}
+var sl_h0=0;
+function drawStroke(ctx,s){
+  if(!s)return;
+  if(s.t==='arrow'){drawArrow(ctx,s.x1,s.y1,s.x2,s.y2,s.c);return}
+  if(s.t==='brush'){
+    ctx.strokeStyle=s.c||'#e02020'; ctx.lineWidth=5; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.beginPath();
+    for(var k=0;k<s.pts.length;k+=2){ if(k===0)ctx.moveTo(s.pts[0],s.pts[1]); else ctx.lineTo(s.pts[k],s.pts[k+1]); }
+    ctx.stroke(); return;
+  }
+  if(s.t==='marker'){
+    ctx.save();
+    ctx.globalAlpha=0.35;
+    ctx.strokeStyle=s.c||'#f2b705'; ctx.lineWidth=26; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.beginPath();
+    for(var m=0;m<s.pts.length;m+=2){ if(m===0)ctx.moveTo(s.pts[0],s.pts[1]); else ctx.lineTo(s.pts[m],s.pts[m+1]); }
+    ctx.stroke();
+    ctx.restore(); return;
+  }
+  if(s.t==='text'){
+    ctx.fillStyle=s.c||'#e02020';
+    ctx.font='bold 30px "Times New Roman", serif';
+    ctx.textBaseline='middle';
+    ctx.fillText(s.txt||'', s.x, s.y);
+  }
+}
+function redraw(cv,sl){
+  sl_h0=sl.h;
+  var items=itemsSorted(sl);
+  var legendH=items.length?items.length*110+24:0;
+  var newH=sl.h+legendH;
+  if(cv.height!==newH) cv.height=newH;
+  var ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.drawImage(sl.img,0,0,cv.width,sl.h);
+  sl.strokes.forEach(function(s){
+    if(s.t==='pin'){ drawPin(ctx,s,cv.width,sl.h); }
+    else{
+      drawStroke(ctx,s);
+      drawNumBadge(ctx,s);
+    }
+  });
+  if(sl.preview&&sl.preview.t!=='pin') drawStroke(ctx,sl.preview);
+  if(sl.drag) drawStroke(ctx,sl.drag.item);
+  if(items.length){
+    ctx.fillStyle='#fff'; ctx.fillRect(0,sl.h,cv.width,legendH);
+    ctx.strokeStyle='#eadfc6'; ctx.beginPath();ctx.moveTo(0,sl.h+0.5);ctx.lineTo(cv.width,sl.h+0.5);ctx.stroke();
+    items.forEach(function(p,i){
+      var yy=sl.h+16+i*110;
+      ctx.fillStyle=p.c;
+      ctx.beginPath();ctx.arc(44,yy+42,34,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='bold 40px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(p.n,44,yy+43);
+      ctx.fillStyle='#1a1a1a';ctx.font='52px "Times New Roman", serif';ctx.textAlign='left';
+      var t=p.txt||'(без диагноза)';
+      if(t.length>20)t=t.slice(0,20)+'…';
+      ctx.fillText(t,92,yy+44);
+    });
+  }
+}
+function undoSlide(i){
+  var s=slides[i]; if(!s||!s.strokes.length)return;
+  s.strokes.pop();
+  renderItemFields(i);
+  redraw(s.canvas,s);
+}
+async function uploadPhoto(dataUrl,name){
+  var c=sbCfg(); if(!c.url||!c.key)return null;
+  try{
+    var blob=await (await fetch(dataUrl)).blob();
+    var res=await fetch(c.url+'/storage/v1/object/photos/'+name,{method:'POST',headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'image/jpeg'},body:blob});
+    if(res.ok) return c.url+'/storage/v1/object/public/photos/'+name;
+  }catch(e){}
+  return null;
+}
+async function sendVisual(){
+  var p=curPhone(), s=$('v_status');
+  if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
+  var active=slides.filter(Boolean).filter(function(x){return x.img});
+  if(!active.length){s.className='status err';s.textContent='Добавьте хотя бы один слайд с фото';return}
+  s.className='status'; s.textContent='Отправляю...';
+  var fresh=[];
+  for(var i=0;i<active.length;i++){
+    var data=active[i].canvas.toDataURL('image/jpeg',0.75);
+    var up=await uploadPhoto(data,'plan-'+p+'-'+Date.now()+'-'+i+'.jpg');
+    fresh.push({src:up||data});
+  }
+  var cur=await loadPlanPayload(p);
+  var finalSlides=$('v_replace').checked ? fresh : cur.slides.concat(fresh);
+  var r=await savePlanPayload(p,{slides:finalSlides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total},cur.rows);
+  if(r.ok){
+    s.textContent='✓ План отправлен ('+fresh.length+' новых, всего '+finalSlides.length+' слайдов). У пациента обновится через несколько секунд.';
+    clearSlides();
+    tgSend('Визуальный план для +7 '+p+(($('v_replace').checked)?' заменён':' дополнен')+' ('+finalSlides.length+' слайдов).');
+  }else{s.className='status err';s.textContent='✗ Ошибка отправки: '+r.err;}
+}
+
+/* текстовый план и уход */
+async function sendText(){
+  var p=curPhone(), t=$('t_text').value.trim(), s=$('t_status');
+  if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
+  if(!t){s.className='status err';s.textContent='Введите текст плана';return}
+  var wasEdit=(editCtx&&editCtx.kind==='planitems');
+  var total=parsePrices(t);
+  var cur=await loadPlanPayload(p);
+  var r=await savePlanPayload(p,{slides:cur.slides,items:t,title:'Текстовый план',desc:cur.desc||'План лечения',total:total>0?String(total):''},cur.rows);
+  if(r.ok){
+    editCtx=null;
+    s.className='status';
+    s.textContent=wasEdit?'✓ Этапы обновлены (слайды сохранены).':'✓ Отправлено. У пациента появится в разделе «План» через несколько секунд.';
+    $('t_text').value='';
+    calcTotalText();
+    tgSend('Текстовый план для +7 '+p+(wasEdit?' обновлён':' отправлен')+' в приложение пациента'+(total>0?' (итого '+fmt(total)+' ₽)':'')+'.');
+  }
+  else{editCtx=null; s.className='status err'; s.textContent='✗ Ошибка: '+r.err;}
+}
+async function sendCare(){
+  var p=curPhone(), t=$('c_text').value.trim(), s=$('c_status');
+  if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
+  if(!t){s.className='status err';s.textContent='Введите текст рекомендаций';return}
+  var wasEdit=(editCtx&&editCtx.kind==='care');
+  if(wasEdit){ await sbDelete(editCtx.id); }
+  var r=await sbInsert({kind:'care',phone:p,payload:{text:t}});
+  if(r.ok){
+    editCtx=null;
+    s.className='status';
+    s.textContent=wasEdit?'✓ Памятка обновлена.':'✓ Отправлено. Памятка появится в Кабинете пациента.';
+    $('c_text').value='';
+    tgSend('Рекомендации по уходу для +7 '+p+(wasEdit?' обновлены':' отправлены')+' в приложение пациента.');
+  }
+  else{editCtx=null; s.className='status err'; s.textContent='✗ Ошибка: '+r.err;}
+}
+
+/* чат */
+var chatPressTimer=null, chatPressedEl=null;
+function msgPressStart(id,el,from){
+  chatPressedEl=el; el.classList.add('pressed');
+  chatPressTimer=setTimeout(function(){
+    msgPressCancel();
+    delChatMsg(id);
+  },600);
+  el._tapT=setTimeout(function(){ if(chatPressedEl===el){ msgPressCancel(); if(from==='doctor') editChatMsg(id); } },700);
+}
+function msgPressCancel(){
+  if(chatPressTimer){clearTimeout(chatPressTimer);chatPressTimer=null;}
+  if(chatPressedEl){chatPressedEl.classList.remove('pressed');chatPressedEl=null;}
+}
+async function editChatMsg(id){
+  var p=curPhone(); if(!p){alert('Сначала выберите пациента');return}
+  var rows=await sbQuery('id=eq.'+id+'&select=*');
+  if(!rows||!rows.length)return;
+  var old=(rows[0].payload||{}).text||'';
+  var nt=prompt('Новое сообщение:', old);
+  if(nt===null||!nt.trim())return;
+  var d=await sbDelete(id);
+  if(!d.ok){alert('Не удалось изменить: '+d.err);return}
+  var ins=await sbInsert({kind:'chat',phone:p,payload:{from:'doctor',text:nt.trim(),ts:Date.now()}});
+  if(!ins.ok){alert('Сообщение удалено, новое сохранить не вышло: '+ins.err);return}
+  tgSend('Сообщение в чате с +7 '+p+' отредактировано врачом.');
+  refreshChat(false);
+}
+async function delChatMsg(id){
+  if(!confirm('Удалить это сообщение? Оно исчезнет и у пациента.'))return;
+  var r=await sbDelete(id);
+  if(r.ok){ tgSend('Сообщение удалено из чата с пациентом +7 '+curPhone()); refreshChat(false); }
+  else alert('Не удалось удалить: '+r.err+'\n\nЕсли ошибка 401/42501 — нужна политика DELETE (anon).');
+}
+async function refreshChat(manual){
+  var p=curPhone();
+  if(!p){if(manual)$('ch_list').innerHTML='<p class="muted">Сначала выберите пациента в полосе сверху</p>';return}
+  var rows=await sbQuery('phone=eq.'+p+'&kind=eq.chat&order=created_at.asc&limit=100');
+  if(!rows){if(manual)$('ch_list').innerHTML='<p class="muted">Нет связи с базой</p>';return}
+  if(!rows.length){$('ch_list').innerHTML='<p class="muted">Сообщений нет</p>';return}
+  var h='';
+  rows.forEach(function(r){
+    var m=r.payload||{};
+    h+='<div class="msg '+(m.from==='doctor'?'doctor':'patient')+'" onpointerdown="msgPressStart('+r.id+',this,\''+(m.from||'')+'\')" onpointerup="msgPressCancel()" onpointerleave="msgPressCancel()" onpointercancel="msgPressCancel()">'+escapeHtml(m.text||'')+'<br><small style="color:#999">'+(m.from==='doctor'?'Вы · тап — правка':'Пациент')+' · '+new Date(r.created_at).toLocaleString('ru-RU')+'</small></div>';
+  });
+  $('ch_list').innerHTML=h;
+  $('ch_list').scrollTop=$('ch_list').scrollHeight;
+}
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+async function sendChat(){
+  var p=curPhone(), t=$('ch_input').value.trim(), s=$('ch_status');
+  if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
+  if(!t){s.className='status err';s.textContent='Введите сообщение';return}
+  var r=await sbInsert({kind:'chat',phone:p,payload:{from:'doctor',text:t,ts:Date.now()}});
+  if(r.ok){$('ch_input').value='';s.className='status';s.textContent='✓ Отправлено';refreshChat(false);}
+  else{s.className='status err';s.textContent='✗ Ошибка: '+r.err;}
+}
+setInterval(function(){ if(document.querySelector('#s-chat.on')) refreshChat(false); },8000);
+
+fillSettings(); testConn(); loadPatientOptions().then(updatePatTargets);
+</script>
+</body>
+</html>
