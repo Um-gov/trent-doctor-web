@@ -50,7 +50,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .pinfield h3{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:10px 0 4px}
 .pinrow{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
 .pinnum{width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.pinrow input,.pinrow select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5}
+.pinrow input,.pinrow select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5;font-size:15px !important}
 .pindel{padding:4px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:13px;flex-shrink:0}
 .pat-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #eadfc6;border-radius:10px;padding:12px;margin-top:10px;background:#fffdf6;cursor:pointer}
 .pat-row:hover{border-color:#cbbf9d}
@@ -69,7 +69,7 @@ button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radi
 .bal{font-size:22px;font-weight:bold;margin:6px 0}
 .replabel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#6b6353;margin-top:8px;text-transform:none;letter-spacing:0}
 .replabel input{width:auto}
-.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:bold;margin:2px 3px}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:14px !important;font-weight:bold;margin:2px 3px}
 .chip.sick{background:#fdeeee;color:#a02020}
 .chip.plan{background:#fdf6dd;color:#8d6e00}
 .chip.healed{background:#eef7ee;color:#1c6b2f}
@@ -508,7 +508,6 @@ async function renderPatient(){
     '<button class="mini" onclick="pickPatient(\''+curPat+'\',\'chat\')">→ Чат</button>'+
     '</div>';
 
-  /* Здоровье */
   var teeth=patRows.filter(function(r){return r.kind==='tooth'});
   var latest={},hyg=false,bonus=0;
   teeth.forEach(function(r){
@@ -548,7 +547,6 @@ async function renderPatient(){
   if(!teeth.length) h+='<p class="muted">Записей пока нет — все зубы считаются здоровыми (100%).</p>';
   h+='</div>';
 
-  /* Приём */
   var appts=patRows.filter(function(r){return r.kind==='appointment'});
   h+='<div class="subhead">Приём</div>';
   if(appts.length){
@@ -562,7 +560,6 @@ async function renderPatient(){
     '<input id="ap_title" placeholder="Что за приём (например, Гигиена)" style="margin-top:8px">'+
     '<button class="act y" onclick="sendAppt()">Записать пациента</button></div>';
 
-  /* Бонусы */
   var wals=patRows.filter(function(r){return r.kind==='wallet'});
   var bal=0; wals.forEach(function(r){ bal+=Number((r.payload||{}).delta)||0; });
   h+='<div class="subhead">Бонусный счёт</div>';
@@ -582,7 +579,6 @@ async function renderPatient(){
     '<input id="w_note" placeholder="Комментарий" style="margin-top:8px">'+
     '<button class="act y" onclick="addWallet()">Провести операцию</button></div>';
 
-  /* План */
   var pl=patRows.filter(function(r){return r.kind==='plan'&&((r.payload&&r.payload.slides&&r.payload.slides.length)||(r.payload&&r.payload.items))})[0];
   h+='<div class="subhead">План лечения у пациента</div>';
   if(pl){
@@ -606,7 +602,6 @@ async function renderPatient(){
     } else h+='<p class="muted">Этапов лечения нет.</p>';
   } else h+='<p class="muted">План не отправлялся.</p>';
 
-  /* Фото после */
   var aft=patRows.filter(function(r){return r.kind==='after'});
   h+='<div class="subhead">Фото после приёма ('+aft.length+')</div>';
   if(aft.length){
@@ -624,7 +619,6 @@ async function renderPatient(){
     });
   } else h+='<p class="muted">Фото после приёма не загружались.</p>';
 
-  /* Уход */
   var cares=patRows.filter(function(r){return r.kind==='care'});
   h+='<div class="subhead">Рекомендации по уходу ('+cares.length+')</div>';
   if(cares.length){
@@ -637,7 +631,6 @@ async function renderPatient(){
     });
   } else h+='<p class="muted">Памяток нет.</p>';
 
-  /* ОТЗЫВЫ — 10 последних */
   var srv=patRows.filter(function(r){return r.kind==='survey'});
   h+='<div class="subhead">Отзывы пациента ('+srv.length+')</div>';
   if(srv.length){
@@ -652,7 +645,6 @@ async function renderPatient(){
     });
   } else h+='<p class="muted">Пациент пока ничего не оценивал.</p>';
 
-  /* Зубы */
   h+='<div class="subhead">История по зубам</div>';
   if(teeth.length){
     var lbl={healed:'Вылечен',plan:'В плане',sick:'Требует лечения',hygiene:'Гигиена проведена'};
@@ -674,7 +666,6 @@ async function renderPatient(){
     '<input id="th_note" placeholder="Комментарий" style="margin-top:8px">'+
     '<button class="act y" onclick="addTooth()">Сохранить запись</button></div>';
 
-  /* Доступ */
   var acc=patRows.filter(function(r){return r.kind==='access'})[0];
   h+='<div class="subhead">Доступ</div>';
   if(acc){
@@ -1262,7 +1253,7 @@ function drawStroke(ctx,s){
   }
   if(s.t==='text'){
     ctx.fillStyle=s.c||'#e02020';
-    ctx.font='bold 30px "Times New Roman", serif';
+    ctx.font='bold 36px "Times New Roman", serif';
     ctx.textBaseline='middle';
     ctx.fillText(s.txt||'', s.x, s.y);
   }
@@ -1270,7 +1261,7 @@ function drawStroke(ctx,s){
 function redraw(cv,sl){
   sl_h0=sl.h;
   var items=itemsSorted(sl);
-  var legendH=items.length?items.length*110+24:0;
+  var legendH=items.length?items.length*130+24:0;
   var newH=sl.h+legendH;
   if(cv.height!==newH) cv.height=newH;
   var ctx=cv.getContext('2d');
@@ -1289,15 +1280,15 @@ function redraw(cv,sl){
     ctx.fillStyle='#fff'; ctx.fillRect(0,sl.h,cv.width,legendH);
     ctx.strokeStyle='#eadfc6'; ctx.beginPath();ctx.moveTo(0,sl.h+0.5);ctx.lineTo(cv.width,sl.h+0.5);ctx.stroke();
     items.forEach(function(p,i){
-      var yy=sl.h+16+i*110;
+      var yy=sl.h+16+i*130;
       ctx.fillStyle=p.c;
-      ctx.beginPath();ctx.arc(44,yy+42,34,0,Math.PI*2);ctx.fill();
-      ctx.fillStyle='#fff';ctx.font='bold 40px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText(p.n,44,yy+43);
-      ctx.fillStyle='#1a1a1a';ctx.font='52px "Times New Roman", serif';ctx.textAlign='left';
+      ctx.beginPath();ctx.arc(48,yy+50,38,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#fff';ctx.font='bold 44px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(p.n,48,yy+51);
+      ctx.fillStyle='#1a1a1a';ctx.font='62px "Times New Roman", serif';ctx.textAlign='left';
       var t=p.txt||'(без диагноза)';
-      if(t.length>20)t=t.slice(0,20)+'…';
-      ctx.fillText(t,92,yy+44);
+      if(t.length>18)t=t.slice(0,18)+'…';
+      ctx.fillText(t,104,yy+54);
     });
   }
 }
