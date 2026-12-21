@@ -83,6 +83,10 @@ button.mini.danger{color:#a02020;border-color:#a02020}
 .chip.healed{background:#eef7ee;color:#1c6b2f}
 .pat-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .pat-header h2{margin:0}
+.patpick{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;border:1px solid #eadfc6;border-radius:10px;padding:8px;background:#fff}
+.patpick label{display:flex;align-items:center;gap:8px;margin:0;padding:7px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer;text-transform:none;letter-spacing:0;font-size:14px;font-weight:normal;color:#1a1a1a}
+.patpick label:hover{background:#faf6ec}
+.patpick input{width:auto}
 @media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}.sched-grid{grid-template-columns:90px repeat(2,1fr)}}
 </style>
 </head>
@@ -96,13 +100,9 @@ button.mini.danger{color:#a02020;border-color:#a02020}
 </div>
 <main>
 
-<!-- ДАШБОРД -->
 <section id="s-dashboard" class="on">
     <div class="card">
-        <div class="pat-header">
-            <h2>Сегодня</h2>
-            <button class="mini" onclick="loadDashboard()">↻</button>
-        </div>
+        <div class="pat-header"><h2>Сегодня</h2><button class="mini" onclick="loadDashboard()">↻</button></div>
         <div id="dash_date" class="muted" style="margin-top:0;"></div>
         <div class="grid3" style="margin-top:10px;">
             <div class="stat-card"><div class="stat-lbl">Записей сегодня</div><div class="big-num" id="dash_today_count">0</div></div>
@@ -116,26 +116,18 @@ button.mini.danger{color:#a02020;border-color:#a02020}
     </div>
 </section>
 
-<!-- ПАЦИЕНТЫ -->
 <section id="s-patients">
     <div class="card">
-        <div class="pat-header">
-            <h2>Пациенты</h2>
-            <button class="mini" onclick="loadPatients()">↻</button>
-        </div>
+        <div class="pat-header"><h2>Пациенты</h2><button class="mini" onclick="loadPatients()">↻</button></div>
         <input id="pat_search" placeholder="Поиск по имени или телефону" oninput="renderPatientsList()">
         <div id="pat_list"><p class="muted">Загружаю...</p></div>
     </div>
     <div class="card" id="pat_detail" style="display:none">
-        <div class="pat-header">
-            <button class="mini" onclick="closePatient()">← Назад</button>
-            <div id="pat_detail_actions"></div>
-        </div>
+        <div class="pat-header"><button class="mini" onclick="closePatient()">← Назад</button><div id="pat_detail_actions"></div></div>
         <div id="pat_body"></div>
     </div>
 </section>
 
-<!-- РАСПИСАНИЕ -->
 <section id="s-schedule">
     <div class="card">
         <h2>Расписание</h2>
@@ -143,18 +135,37 @@ button.mini.danger{color:#a02020;border-color:#a02020}
             <div><label>Дата</label><input id="sched_date" type="date" onchange="loadSchedule()"></div>
             <div><label>Врач</label><select id="sched_doctor" onchange="loadSchedule()"></select></div>
         </div>
-        <label>Слоты на день (каждый с новой строки или через запятую, формат 08:00-11:00)</label>
-        <textarea id="sched_slots_input" placeholder="08:00-11:00&#10;14:00-17:00"></textarea>
+        <label>Шаг времени (мин) — слоты для пациента</label>
+        <select id="sched_step" onchange="saveStep()">
+            <option value="30">30 минут</option>
+            <option value="60">1 час</option>
+            <option value="15">15 минут</option>
+        </select>
         <div class="row">
-            <button class="mini y" onclick="saveScheduleSlots()">Сохранить слоты</button>
             <button class="mini" onclick="loadSchedule()">↻ Обновить</button>
         </div>
         <div id="sched_status" class="status" style="display:none;"></div>
         <div id="sched_grid"></div>
     </div>
+    <div class="card" id="sched_book_card" style="display:none">
+        <h3>Записать на слот <span id="sched_slot_label"></span></h3>
+        <label>Выберите пациента из списка</label>
+        <div class="patpick" id="sched_patpick"></div>
+        <label>…или добавьте нового</label>
+        <div class="grid2">
+            <input id="sched_new_phone" placeholder="Телефон (10 цифр)">
+            <input id="sched_new_name" placeholder="Имя">
+        </div>
+        <label>Что за приём</label>
+        <input id="sched_title" placeholder="Например, Гигиена">
+        <div class="row">
+            <button class="act y" style="flex:1" onclick="confirmBookSlot()">Записать</button>
+            <button class="mini" onclick="cancelBookSlot()">Отмена</button>
+        </div>
+        <div id="sched_book_status" class="status" style="display:none"></div>
+    </div>
 </section>
 
-<!-- НАСТРОЙКИ -->
 <section id="s-settings">
     <div class="card">
         <h2>Подключение</h2>
@@ -178,17 +189,17 @@ button.mini.danger{color:#a02020;border-color:#a02020}
 
 </main>
 <script>
-var LSK={token:'trent_tg_token',chat:'trent_tg_chat',url:'trent_sb_url',key:'trent_sb_key',diag:'trent_diagnoses',pat:'trent_cur_pat',doctors:'trent_doctors'};
+var LSK={token:'trent_tg_token',chat:'trent_tg_chat',url:'trent_sb_url',key:'trent_sb_key',diag:'trent_diagnoses',pat:'trent_cur_pat',doctors:'trent_doctors',step:'trent_step'};
 var DEFAULT_DOCTORS=[
     {id:'d1',name:'Янаки Дмитрий Дмитриевич',spec:'Стоматолог-ортопед'},
-    {id:'d2',name:'Яаки Ольга Николаевна',spec:'Стоматолог-терапевт'},
+    {id:'d2',name:'Янаки Ольга Николаевна',spec:'Стоматолог-терапевт'},
     {id:'d3',name:'Селахова Айшат Сулеймановна',spec:'Стоматолог-терапевт'},
     {id:'d4',name:'Евстигнеева Дарья Дмитриевна',spec:'Стоматолог-хирург-имплантолог'}
 ];
-var DEFAULT_SLOTS=['08:00 — 11:00','14:00 — 17:00'];
-var curSlots=null;
+var WORK_START='09:00', WORK_END='21:00';
 var curPat=null, patRows=[], allRows=[], allPatients=[];
 var editCtx=null;
+var pendingSlot=null, pendingDate=null, pendingDoctor=null;
 
 function $(id){return document.getElementById(id)}
 function digits(p){return (p||'').replace(/\D/g,'').slice(-10)}
@@ -200,17 +211,20 @@ function fillSchedDoctors(){var sel=$('sched_doctor');if(!sel)return;var ds=getD
 function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function fmt(n){n=Math.round(Math.abs(Number(n)||0));return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
 function fmtDate(s){return s?new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):''}
+function toMin(t){var m=String(t||'').match(/(\d{1,2})[:.](\d{2})/);return m?(+m[1])*60+(+m[2]):null}
+function fromMin(m){var h=Math.floor(m/60),mm=m%60;return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm}
 function normSlot(s){
-    s = String(s || '').trim();
-    s = s.replace(/^с\s*/i, '').replace(/\s*до\s*/i, ' — ');
-    s = s.replace(/(\d{1,2}[:.]\d{2})\s*[-–—]\s*(\d{1,2}[:.]\d{2})/, '$1 — $2');
-    s = s.replace(/(\d{1,2}[:.]\d{2})\s+(\d{1,2}[:.]\d{2})/, '$1 — $2');
-    return s.replace(/\s+/g, ' ').trim();
+    s=String(s||'').trim();
+    s=s.replace(/^с\s*/i,'').replace(/\s*до\s*/i,' — ');
+    s=s.replace(/(\d{1,2}[:.]\d{2})\s*[-–—]\s*(\d{1,2}[:.]\d{2})/,'$1 — $2');
+    s=s.replace(/(\d{1,2}[:.]\d{2})\s+(\d{1,2}[:.]\d{2})/,'$1 — $2');
+    return s.replace(/\s+/g,' ').trim();
 }
-function parseSlotsInput(txt){
-    return String(txt || '').split(/[\n,;]+/).map(function(x){return x.trim()}).filter(Boolean).map(normSlot)
-        .filter(function(x){return /\d{1,2}[:.]\d{2}\s*—\s*\d{1,2}[:.]\d{2}/.test(x)});
-}
+function slotRange(slot){var m=String(slot||'').match(/(\d{1,2}[:.]\d{2})\s*—\s*(\d{1,2}[:.]\d{2})/);if(m)return{start:toMin(m[1]),end:toMin(m[2])};var st=toMin(slot);return st===null?null:{start:st,end:st+30};}
+function overlaps(a,b){return a&&b&&a.start<b.end&&b.start<a.end;}
+function getStep(){return parseInt(localStorage.getItem(LSK.step)||'30',10)||30;}
+function setStep(v){localStorage.setItem(LSK.step,String(v));}
+function generateSlots(){var start=toMin(WORK_START),end=toMin(WORK_END),step=getStep(),out=[];for(var m=start;m+step<=end;m+=step)out.push(fromMin(m));return out;}
 
 var DIAG_BASE=['Кариес','Глубокий кариес','Пульпит','Периодонтит','Гингивит','Пародонтит','Трещина / скол эмали','Клиновидный дефект','Старая пломба изношена','Нужна замена пломбы','Нужна коронка','Нужен винир','Нужен мост','Имплантация','Удаление зуба','Удаление зуба мудрости','Профессиональная гигиена','Кровоточивость дёсен','Прикорневой кариес','Нужен снимок (КЛКТ)','Здоров — наблюдение','Под вопросом, нужен осмотр'];
 function diagsAll(){var mine=[];try{mine=JSON.parse(localStorage.getItem(LSK.diag)||'[]')}catch(e){mine=[]}return DIAG_BASE.concat(mine.filter(function(d){return DIAG_BASE.indexOf(d)<0}))}
@@ -275,11 +289,7 @@ function renderPatientsList(){
         return '<div class="pat-row" onclick="openPatient(\''+p.phone+'\')"><div><div class="pat-name">'+escapeHtml(p.name||('+7 '+p.phone))+'</div><div class="pat-info">+7 '+p.phone+'</div></div><div class="pat-info" style="text-align:right">план: '+cnt('plan')+' · фото: '+cnt('after')+'<br>приём: '+cnt('appointment')+' · зубы: '+cnt('tooth')+'</div></div>';
     }).join('');
 }
-function openPatient(p){
-    curPat=digits(p); $('pat_detail').style.display='block';
-    $('pat_body').innerHTML='<p class="muted">Загружаю...</p>';
-    renderPatient(); window.scrollTo(0,0);
-}
+function openPatient(p){ curPat=digits(p); $('pat_detail').style.display='block'; $('pat_body').innerHTML='<p class="muted">Загружаю...</p>'; renderPatient(); window.scrollTo(0,0); }
 function closePatient(){$('pat_detail').style.display='none';curPat=null}
 
 var W={small:3,medium:7,big:15};
@@ -302,7 +312,6 @@ async function renderPatient(){
        '<button class="pill" onclick="showPatTab(this,\'chat\')">Чат</button>'+
        '<button class="pill" onclick="showPatTab(this,\'access\')">Доступ</button>'+
        '</div>';
-
     h+='<div id="pat_tabs">'+buildPatientTabs('plan')+'</div>';
     $('pat_body').innerHTML=h;
 }
@@ -316,12 +325,11 @@ function buildPatientTabs(tab){
     var teeth=patRows.filter(function(r){return r.kind==='tooth'});
     if(tab==='plan'){
         var pl=patRows.filter(function(r){return r.kind==='plan'&&((r.payload&&r.payload.slides&&r.payload.slides.length)||(r.payload&&r.payload.items))})[0];
-        var hasItems = !!(pl && pl.payload && pl.payload.items && pl.payload.items.trim());
+        var hasItems=!!(pl&&pl.payload&&pl.payload.items&&pl.payload.items.trim());
         h+='<div class="slide"><h3>Текстовый план</h3>';
         h+='<textarea id="t_text" placeholder="1. Имплантация 36 - 45 000">'+escapeHtml((pl&&pl.payload&&pl.payload.items)||'')+'</textarea>';
-        h+='<div class="row">';
-        h+='<button class="act y" style="flex:1;" onclick="sendText()">Отправить план</button>';
-        if(hasItems) h+='<button class="act danger" style="flex:0 0 auto; padding:13px 16px;" onclick="delPlanText()">Удалить текст</button>';
+        h+='<div class="row"><button class="act y" style="flex:1;" onclick="sendText()">Отправить план</button>';
+        if(hasItems) h+='<button class="act danger" style="flex:0 0 auto;padding:13px 16px;" onclick="delPlanText()">Удалить текст</button>';
         h+='</div><div id="t_status"></div></div>';
         h+='<div class="slide"><h3>Визуальный план (фото с метками)</h3><div id="slides"></div><div class="row"><button class="mini" onclick="addSlide()">+ Слайд</button><button class="mini" onclick="clearSlides()">Очистить</button></div><label style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:normal;"><input type="checkbox" id="v_replace" style="width:auto"> Заменить план вместо добавления</label><button class="act" onclick="sendVisual()">Отправить визуальный план</button><div id="v_status"></div></div>';
         if(pl&&pl.payload&&pl.payload.slides&&pl.payload.slides.length){
@@ -362,7 +370,7 @@ function buildPatientTabs(tab){
     if(tab==='appt'){
         var ds=getDoctors();
         h+='<div class="slide"><h3>Назначить приём</h3>';
-        h+='<div class="grid2"><div><label>Дата</label><input id="ap_date" type="date"></div><div><label>Время</label><select id="ap_time">'+(curSlots||DEFAULT_SLOTS).map(function(s){return '<option value="'+escapeHtml(s)+'">'+escapeHtml(s)+'</option>'}).join('')+'</select></div></div>';
+        h+='<div class="grid2"><div><label>Дата</label><input id="ap_date" type="date"></div><div><label>Время</label><select id="ap_time">'+generateSlots().map(function(s){return '<option value="'+escapeHtml(s)+'">'+escapeHtml(s)+'</option>'}).join('')+'</select></div></div>';
         h+='<label>Врач</label><select id="ap_doc">'+ds.map(function(d){return '<option value="'+escapeHtml(d.name)+'">'+escapeHtml(d.name+' · '+d.spec)+'</option>'}).join('')+'</select>';
         h+='<label>Что за приём</label><input id="ap_title" placeholder="Гигиена">';
         h+='<button class="act y" onclick="sendAppt()">Записать пациента</button></div>';
@@ -540,12 +548,100 @@ async function sendAfter(){
     else{s.className='status err';s.textContent='✗ Ошибка: '+r.err}
 }
 
-async function loadScheduleSlotsFromDb(){var rows=await sbQuery('kind=eq.schedule&order=created_at.desc&limit=1&select=*');var row=rows&&rows[0];if(row&&row.payload&&Array.isArray(row.payload.slots)&&row.payload.slots.length){curSlots=row.payload.slots.map(normSlot)}else{var cached=null;try{cached=JSON.parse(localStorage.getItem('trent_slots')||'null')}catch(e){}curSlots=(Array.isArray(cached)&&cached.length)?cached.map(normSlot):DEFAULT_SLOTS.slice()}return curSlots}
-async function saveScheduleSlots(){var slots=parseSlotsInput($('sched_slots_input').value);if(!slots.length){alert('Введите хотя бы один слот, например 08:00-11:00');return}curSlots=slots;localStorage.setItem('trent_slots',JSON.stringify(slots));var olds=await sbQuery('kind=eq.schedule&select=id');if(olds&&olds.length){for(var i=0;i<olds.length;i++){await sbDelete(olds[i].id)}}var r=await sbInsert({kind:'schedule',phone:'clinic',payload:{slots:slots,ts:Date.now()}});var s=$('sched_status');s.style.display='block';if(r.ok){s.className='status';s.textContent='✓ Слоты сохранены: '+slots.length+' шт.'}else{s.className='status err';s.textContent='✗ Не сохранилось в базу (локально ок): '+r.err}loadSchedule()}
-async function initSchedule(){fillSchedDoctors();if(!$('sched_date').value){var t=new Date();$('sched_date').value=t.toISOString().slice(0,10)}await loadScheduleSlotsFromDb();$('sched_slots_input').value=curSlots.join('\n');loadSchedule()}
-async function loadSchedule(){var date=$('sched_date').value,doc=$('sched_doctor').value;if(!date)return;var grid=$('sched_grid');grid.innerHTML='<p class="muted">Загружаю...</p>';if(!curSlots){await loadScheduleSlotsFromDb();$('sched_slots_input').value=curSlots.join('\n')}var rows=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=400&select=*');if(!rows){grid.innerHTML='<p class="muted">Нет связи.</p>';return}var busy={};rows.forEach(function(r){var p=r.payload||{};if(p.date===date&&p.time&&(p.doctor===doc||(!p.doctor&&r.kind==='booking'))){busy[p.time]=p}});var h='<div class="sched-grid"><div class="sched-head">Время</div><div class="sched-head" style="grid-column:span 4;">'+escapeHtml(doc||'—')+'</div></div>';curSlots.forEach(function(slot){var p=busy[slot];h+='<div class="sched-time">'+escapeHtml(slot)+'</div>';if(p)h+='<div class="sched-cell busy" style="grid-column:span 4;"><b>'+escapeHtml(p.name||p.title||'Пациент')+'</b><span class="sched-sub">'+escapeHtml(p.phone||'')+'</span></div>';else h+='<div class="sched-cell free" style="grid-column:span 4;" onclick="bookFromSchedule(\''+slot+'\')"><span class="sched-sub">Свободно — нажмите, чтобы записать</span></div>'});grid.innerHTML=h}
-async function bookFromSchedule(slot){var date=$('sched_date').value,doc=$('sched_doctor').value;var phone=prompt('Телефон пациента (10 цифр):','');if(phone===null)return;phone=digits(phone);if(phone.length!==10){alert('Введите телефон: 10 цифр');return}var name=prompt('Имя пациента:','');if(name===null)return;var title=prompt('Что за приём:','Приём');if(title===null)return;var ds=getDoctors();var d=ds.find(function(x){return x.name===doc});var spec=d?d.spec:'Врач';var busy=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=400&select=*');if(busy&&busy.some(function(r){var p=r.payload||{};return p.date===date&&p.time===slot&&p.doctor===doc})){alert('Слот уже занят!');return}var r=await sbInsert({kind:'appointment',phone:phone,payload:{date:date,time:slot,title:title,doctor:doc,spec:spec,name:name}});if(r.ok){tgSend('Пациенту +7 '+phone+' назначен приём: '+title+' '+date+' '+slot+' ('+doc+')');loadSchedule()}else alert('Ошибка: '+r.err)}
+/* РАСПИСАНИЕ */
+function saveStep(){setStep($('sched_step').value);loadSchedule()}
+async function initSchedule(){
+    fillSchedDoctors();
+    if(!$('sched_date').value){var t=new Date();$('sched_date').value=t.toISOString().slice(0,10);}
+    $('sched_step').value=String(getStep());
+    loadSchedule();
+}
+async function loadSchedule(){
+    var date=$('sched_date').value, doc=$('sched_doctor').value;
+    if(!date)return;
+    var grid=$('sched_grid');
+    grid.innerHTML='<p class="muted">Загружаю...</p>';
+    var rows=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=400&select=*');
+    if(!rows){grid.innerHTML='<p class="muted">Нет связи.</p>';return}
+    var busy={};
+    rows.forEach(function(r){
+        var p=r.payload||{};
+        if(p.date===date&&p.time&&(p.doctor===doc)){ busy[p.time]=p; }
+    });
+    var slots=generateSlots();
+    var h='<div class="sched-grid"><div class="sched-head">Время</div><div class="sched-head" style="grid-column:span 4;">'+escapeHtml(doc||'—')+'</div></div>';
+    slots.forEach(function(slot){
+        var rng=slotRange(slot);
+        var p=null;
+        for(var k in busy){ if(overlaps(slotRange(k),rng)){ p=busy[k]; break; } }
+        h+='<div class="sched-time">'+escapeHtml(slot)+'</div>';
+        if(p) h+='<div class="sched-cell busy" style="grid-column:span 4;"><b>'+escapeHtml(p.name||p.title||'Пациент')+'</b><span class="sched-sub">'+escapeHtml(p.phone||'')+' · '+escapeHtml(p.time||'')+'</span></div>';
+        else h+='<div class="sched-cell free" style="grid-column:span 4;" onclick="pickSlotForBooking(\''+slot+'\')"><span class="sched-sub">Свободно — нажмите, чтобы записать</span></div>';
+    });
+    grid.innerHTML=h;
+}
+async function pickSlotForBooking(slot){
+    pendingSlot=slot; pendingDate=$('sched_date').value; pendingDoctor=$('sched_doctor').value;
+    $('sched_slot_label').textContent=slot+' · '+pendingDoctor+' · '+pendingDate;
+    $('sched_book_card').style.display='block';
+    $('sched_title').value='';
+    $('sched_new_phone').value='';
+    $('sched_new_name').value='';
+    $('sched_book_status').style.display='none';
+    await loadPatients();
+    var box=$('sched_patpick');
+    if(!allPatients.length){ box.innerHTML='<p class="muted">Пациентов пока нет — добавьте нового ниже.</p>'; }
+    else {
+        box.innerHTML='';
+        allPatients.forEach(function(p,i){
+            var lab=document.createElement('label');
+            lab.innerHTML='<input type="radio" name="sched_pat" value="'+p.phone+'"> <b>'+escapeHtml(p.name||('+7 '+p.phone))+'</b> <span class="pat-info">+7 '+p.phone+'</span>';
+            box.appendChild(lab);
+        });
+    }
+    $('sched_book_card').scrollIntoView({behavior:'smooth'});
+}
+function cancelBookSlot(){
+    pendingSlot=null; pendingDate=null; pendingDoctor=null;
+    $('sched_book_card').style.display='none';
+}
+async function confirmBookSlot(){
+    var s=$('sched_book_status');
+    if(!pendingSlot||!pendingDate||!pendingDoctor){ alert('Выберите слот'); return; }
+    var title=$('sched_title').value.trim()||'Приём';
+    var chosen=document.querySelector('input[name="sched_pat"]:checked');
+    var phone, name;
+    if(chosen){
+        phone=chosen.value;
+        var p=allPatients.find(function(x){return x.phone===phone});
+        name=p?p.name:'';
+    } else {
+        phone=digits($('sched_new_phone').value);
+        name=$('sched_new_name').value.trim();
+        if(phone.length!==10){ alert('Введите телефон нового пациента (10 цифр) или выберите из списка'); return; }
+        if(!name){ alert('Введите имя нового пациента'); return; }
+        var exists=allPatients.some(function(x){return x.phone===phone});
+        if(!exists){
+            var ins=await sbInsert({kind:'access',phone:phone,payload:{code:'',name:name}});
+            if(!ins.ok){ s.style.display='block'; s.className='status err'; s.textContent='Не удалось создать пациента: '+ins.err; return; }
+        }
+    }
+    var ds=getDoctors(); var d=ds.find(function(x){return x.name===pendingDoctor}); var spec=d?d.spec:'Врач';
+    var busy=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=400&select=*');
+    var rng=slotRange(pendingSlot);
+    if(busy&&busy.some(function(r){var p=r.payload||{};return p.date===pendingDate&&p.doctor===pendingDoctor&&overlaps(slotRange(p.time),rng)})){
+        s.style.display='block'; s.className='status err'; s.textContent='Этот слот уже занят!'; return;
+    }
+    var r=await sbInsert({kind:'appointment',phone:phone,payload:{date:pendingDate,time:pendingSlot,title:title,doctor:pendingDoctor,spec:spec,name:name}});
+    if(r.ok){
+        tgSend('Пациенту +7 '+phone+' назначен приём: '+title+' '+pendingDate+' '+pendingSlot+' ('+pendingDoctor+')');
+        s.style.display='block'; s.className='status'; s.textContent='✓ Записано: '+(name||'+7 '+phone)+' на '+pendingSlot+'.';
+        cancelBookSlot();
+        loadSchedule(); loadPatients();
+    } else { s.style.display='block'; s.className='status err'; s.textContent='Ошибка: '+r.err; }
+}
 
+/* ЧАТ */
 var chatPressTimer=null,chatPressedEl=null;
 function msgPressStart(id,el,from){chatPressedEl=el;el.classList.add('pressed');chatPressTimer=setTimeout(function(){msgPressCancel();delChatMsg(id)},600);el._tapT=setTimeout(function(){if(chatPressedEl===el){msgPressCancel();if(from==='doctor')editChatMsg(id)}},700)}
 function msgPressCancel(){if(chatPressTimer){clearTimeout(chatPressTimer);chatPressTimer=null}if(chatPressedEl){chatPressedEl.classList.remove('pressed');chatPressedEl=null}}
