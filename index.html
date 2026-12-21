@@ -87,6 +87,7 @@ button.mini.danger{color:#a02020;border-color:#a02020}
 .patpick label{display:flex;align-items:center;gap:8px;margin:0;padding:7px 8px;border-radius:8px;border:1px solid transparent;cursor:pointer;text-transform:none;letter-spacing:0;font-size:14px;font-weight:normal;color:#1a1a1a}
 .patpick label:hover{background:#faf6ec}
 .patpick input{width:auto}
+button, .topnav button, .pill, .mini, .act, .edbtn, .delbtn, .pat-row, .trow, .msg { -webkit-tap-highlight-color: transparent; }
 @media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}.sched-grid{grid-template-columns:90px repeat(2,1fr)}}
 </style>
 </head>
@@ -579,7 +580,6 @@ async function sendAfter(){
     else{s.className='status err';s.textContent='✗ Ошибка: '+r.err}
 }
 
-/* РАСПИСАНИЕ: одна запись — один блок с интервалом */
 async function initSchedule(){
     fillSchedDoctors();
     if(!$('sched_date').value){var t=new Date();$('sched_date').value=t.toISOString().slice(0,10);}
@@ -711,7 +711,6 @@ async function confirmBookSlot(){
     } else { s.style.display='block'; s.className='status err'; s.textContent='Ошибка: '+r.err; }
 }
 
-/* ЧАТ */
 var chatPressTimer=null,chatPressedEl=null;
 function msgPressStart(id,el,from){chatPressedEl=el;el.classList.add('pressed');chatPressTimer=setTimeout(function(){msgPressCancel();delChatMsg(id)},600);el._tapT=setTimeout(function(){if(chatPressedEl===el){msgPressCancel();if(from==='doctor')editChatMsg(id)}},700)}
 function msgPressCancel(){if(chatPressTimer){clearTimeout(chatPressTimer);chatPressTimer=null}if(chatPressedEl){chatPressedEl.classList.remove('pressed');chatPressedEl=null}}
