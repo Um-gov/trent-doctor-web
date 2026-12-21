@@ -7,214 +7,173 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Times New Roman',serif;background:#fbf6ec;color:#1a1a1a}
-header{background:#111;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
-header h1{font-size:18px;letter-spacing:.5px}
+header{background:#111;color:#fff;padding:12px 18px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:17px;letter-spacing:.5px}
 #conn{font-size:12px;font-style:italic;color:#cfc4a8}
-nav{display:flex;background:#fff;border-bottom:1px solid #e5dcc8;overflow-x:auto;padding:0 8px;position:sticky;top:0;z-index:5}
-nav button{padding:14px 10px;border:none;background:none;font-family:inherit;font-weight:bold;letter-spacing:.5px;color:#9a8f76;cursor:pointer;border-bottom:3px solid transparent;text-transform:uppercase;font-size:12px;white-space:nowrap}
-nav button.on{color:#111;border-bottom-color:#f2d06b}
-#patbar{background:#111;color:#fff;padding:10px 16px;display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:6}
-#patbar .lbl{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#cfc4a8;white-space:nowrap}
-#patbar select{flex:1;padding:10px;border:none;border-radius:8px;font-family:inherit;font-size:14px;background:#fff;color:#111}
-#patbar button{padding:9px 12px;border:1px solid #cfc4a8;border-radius:8px;background:transparent;color:#fff;cursor:pointer;font-family:inherit;font-size:13px}
-main{max-width:900px;margin:0 auto;padding:20px}
+.topnav{display:flex;gap:6px;padding:10px 16px;background:#fff;border-bottom:1px solid #e5dcc8;position:sticky;top:0;z-index:10;flex-wrap:wrap}
+.topnav button{padding:10px 16px;border:1px solid #eadfc6;border-radius:999px;background:#fff;font-family:inherit;font-weight:bold;font-size:13px;letter-spacing:.5px;cursor:pointer;color:#6b6353;text-transform:uppercase}
+.topnav button.on{background:#111;color:#fff;border-color:#111}
+main{max-width:960px;margin:0 auto;padding:18px}
 section{display:none}
 section.on{display:block}
-.card{background:#fff;border:1px solid #eadfc6;border-radius:14px;padding:20px;margin-bottom:16px}
+.card{background:#fff;border:1px solid #eadfc6;border-radius:14px;padding:18px;margin-bottom:14px}
 h2{font-size:15px;letter-spacing:1px;margin-bottom:12px;text-transform:uppercase}
-label{display:block;font-size:11px;font-weight:bold;letter-spacing:1px;color:#6b6353;margin:12px 0 6px;text-transform:uppercase}
-input,select,textarea{width:100%;padding:12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5}
-textarea{min-height:90px;resize:vertical}
-button.act{width:100%;margin-top:14px;padding:14px;border:none;border-radius:10px;background:#111;color:#fff;font:inherit;font-weight:bold;letter-spacing:1px;cursor:pointer;text-transform:uppercase;font-size:13px}
+h3{font-size:13px;letter-spacing:1px;margin:14px 0 6px;text-transform:uppercase;color:#6b6353}
+label{display:block;font-size:11px;font-weight:bold;letter-spacing:1px;color:#6b6353;margin:10px 0 5px;text-transform:uppercase}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d9cdae;border-radius:9px;font:inherit;background:#fdfbf5;font-size:15px}
+textarea{min-height:80px;resize:vertical}
+button.act{width:100%;margin-top:12px;padding:13px;border:none;border-radius:10px;background:#111;color:#fff;font:inherit;font-weight:bold;letter-spacing:1px;cursor:pointer;text-transform:uppercase;font-size:13px}
 button.act.y{background:#f2d06b;color:#111}
-button.mini{padding:6px 12px;font-size:12px;border:1px solid #d9cdae;border-radius:6px;background:#fff;cursor:pointer;font-family:inherit;margin-top:8px}
-.status{margin-top:12px;font-size:14px;padding:10px;border-radius:8px;background:#eef7ee;color:#1c6b2f}
+button.mini{padding:7px 12px;font-size:12px;border:1px solid #d9cdae;border-radius:8px;background:#fff;cursor:pointer;font-family:inherit;margin-top:6px}
+button.mini.y{background:#f2d06b;border-color:#e0c05a}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pill{padding:8px 14px;border:1px solid #eadfc6;border-radius:999px;background:#fff;font-family:inherit;font-size:13px;font-weight:bold;cursor:pointer;color:#6b6353;text-transform:uppercase;letter-spacing:.5px}
+.pill.on{background:#111;color:#fff;border-color:#111}
+.muted{color:#8a8272;font-style:italic;font-size:13px;margin-top:8px}
+.status{margin-top:10px;font-size:14px;padding:10px;border-radius:8px;background:#eef7ee;color:#1c6b2f}
 .status.err{background:#fdeeee;color:#a02020}
-.pat-target{padding:10px 12px;border:1px dashed #cbbf9d;border-radius:8px;background:#fffdf6;font-size:14px;margin:10px 0;color:#6b6353;font-style:italic}
-.pat-target b{color:#111;font-style:normal}
-.total-box{margin-top:12px;padding:14px;border-radius:10px;background:#f2d06b;font-weight:bold;font-size:18px;text-align:right;display:none}
-.slide{border:1px dashed #cbbf9d;border-radius:10px;padding:12px;margin-top:12px;background:#fffdf6}
-.slide canvas{width:100%;border-radius:8px;touch-action:none;cursor:crosshair;display:block}
-.row{display:flex;gap:8px;flex-wrap:wrap}
+.pat-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #eadfc6;border-radius:12px;padding:12px;margin-top:8px;background:#fffdf6;cursor:pointer}
+.pat-row:hover{border-color:#cbbf9d}
+.pat-name{font-weight:bold;font-size:15px}
+.pat-info{font-size:12px;color:#8a8272;font-style:italic}
+.big-num{font-size:34px;font-weight:bold}
+.stat-card{background:#fffdf6;border:1px solid #eadfc6;border-radius:12px;padding:14px}
+.stat-lbl{font-size:11px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin-bottom:6px}
+.thumb{width:120px;text-align:center}
+.thumb img{width:100%;border-radius:8px;border:1px solid #eadfc6}
+.aftthumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.aftthumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #eadfc6}
+.filechip{padding:8px;border:1px solid #eadfc6;border-radius:8px;background:#fff;font-size:12px;text-align:center;min-width:84px}
+.filechip a{color:#111;text-decoration:underline;display:block;margin-top:4px}
+.delbtn{padding:5px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:12px;margin-top:4px}
+.edbtn{padding:5px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#111;cursor:pointer;font-family:inherit;font-size:12px;margin-top:4px}
+.trow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #eadfc6;border-radius:10px;padding:10px;margin-top:8px;background:#fffdf6;font-size:14px}
+.chatbox{max-height:360px;overflow-y:auto;background:#faf6ec;border:1px solid #eadfc6;border-radius:10px;padding:10px;margin-top:8px}
 .msg{padding:8px 12px;border-radius:12px;margin:6px 0;max-width:80%;font-size:14px;width:fit-content;cursor:pointer;-webkit-user-select:none;user-select:none}
 .msg.doctor{background:#f2e6c2;margin-left:auto}
 .msg.patient{background:#ececec}
 .msg.pressed{outline:2px solid #a02020}
-.muted{color:#8a8272;font-style:italic;font-size:13px;margin-top:8px}
-.codebox{font-size:34px;text-align:center;letter-spacing:8px;padding:16px;background:#111;color:#f2d06b;border-radius:10px;margin-top:10px}
-.chatbox{max-height:420px;overflow-y:auto;background:#faf6ec;border:1px solid #eadfc6;border-radius:10px;padding:10px;margin-top:10px}
-.tbtn.on{background:#111;color:#fff;border-color:#111}
-.sw{width:24px;height:24px;border-radius:50%;border:2px solid #d9cdae;display:inline-block;cursor:pointer;margin:0 3px;vertical-align:middle}
-.sw.on{box-shadow:0 0 0 3px #f2d06b}
-.pinfield{margin-top:10px}
-.pinfield h3{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:10px 0 4px}
-.pinrow{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
-.pinnum{width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.pinrow input,.pinrow select{flex:1;min-width:140px;padding:10px 12px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5;font-size:15px !important}
-.pindel{padding:4px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:13px;flex-shrink:0}
-.pat-row{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid #eadfc6;border-radius:10px;padding:12px;margin-top:10px;background:#fffdf6;cursor:pointer}
-.pat-row:hover{border-color:#cbbf9d}
-.pat-name{font-weight:bold;font-size:15px}
-.pat-info{font-size:12px;color:#8a8272;font-style:italic}
-.thumb{width:130px;text-align:center}
-.thumb img{width:100%;border-radius:8px;border:1px solid #eadfc6}
-.aftthumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.aftthumbs img{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid #eadfc6;display:block;margin:0 auto}
-.aftthumbs .filechip{padding:8px;border:1px solid #eadfc6;border-radius:8px;background:#fff;font-size:12px;text-align:center;min-width:70px}
-.aftthumbs .filechip a{color:#111;text-decoration:underline;font-family:inherit;display:block;margin-top:4px}
-.delbtn{padding:5px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:12px;margin-top:4px}
-.edbtn{padding:5px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#111;cursor:pointer;font-family:inherit;font-size:12px;margin-top:4px}
-.subhead{font-size:12px;letter-spacing:1px;color:#6b6353;text-transform:uppercase;margin:16px 0 6px;border-bottom:1px solid #eadfc6;padding-bottom:4px}
-.trow{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #eadfc6;border-radius:8px;padding:10px;margin-top:8px;background:#fffdf6;font-size:14px}
-.signed{color:#1c6b2f;font-weight:bold}
-.stars-s{color:#c9a227;letter-spacing:2px}
-.bal{font-size:22px;font-weight:bold;margin:6px 0}
-.replabel{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#6b6353;margin-top:8px;text-transform:none;letter-spacing:0}
-.replabel input{width:auto}
-.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:14px !important;font-weight:bold;margin:2px 3px}
-.chip.sick{background:#fdeeee;color:#a02020}
-.chip.plan{background:#fdf6dd;color:#8d6e00}
-.chip.healed{background:#eef7ee;color:#1c6b2f}
-.sched-grid{display:grid;grid-template-columns:120px repeat(4,1fr);gap:6px;margin-top:10px;font-size:13px}
+.codebox{font-size:30px;text-align:center;letter-spacing:6px;padding:14px;background:#111;color:#f2d06b;border-radius:10px;margin-top:8px}
+.sched-grid{display:grid;grid-template-columns:110px repeat(4,1fr);gap:6px;margin-top:10px;font-size:13px}
 .sched-head{padding:8px;background:#faf6ec;border:1px solid #eadfc6;border-radius:8px;font-weight:bold;text-align:center;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
 .sched-time{padding:10px 8px;border:1px solid #eadfc6;border-radius:8px;background:#fff;font-weight:bold;text-align:center;font-size:13px}
-.sched-cell{padding:8px;border:1px solid #eadfc6;border-radius:8px;background:#fffdf6;min-height:56px;font-size:12px;cursor:pointer}
+.sched-cell{padding:8px;border:1px solid #eadfc6;border-radius:8px;background:#fffdf6;min-height:54px;font-size:12px;cursor:pointer}
 .sched-cell.busy{background:#fdeeee;border-color:#e0b4b4;cursor:default}
 .sched-cell.free:hover{background:#fdf6dd}
 .sched-cell b{display:block;font-size:13px}
 .sched-cell .sched-sub{color:#8a8272;font-style:italic}
+.slide{border:1px dashed #cbbf9d;border-radius:10px;padding:12px;margin-top:10px;background:#fffdf6}
+.slide canvas{width:100%;border-radius:8px;touch-action:none;cursor:crosshair;display:block}
+.pinfield{margin-top:10px}
+.pinrow{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:wrap}
+.pinnum{width:26px;height:26px;border-radius:50%;color:#fff;font-size:14px;font-weight:bold;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pinrow input,.pinrow select{flex:1;min-width:140px;padding:9px 11px;border:1px solid #d9cdae;border-radius:8px;font:inherit;background:#fdfbf5;font-size:14px !important}
+.pindel{padding:4px 10px;border:1px solid #d9cdae;border-radius:6px;background:#fff;color:#a02020;cursor:pointer;font-family:inherit;font-size:13px;flex-shrink:0}
+.tbtn.on{background:#111;color:#fff;border-color:#111}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid #d9cdae;display:inline-block;cursor:pointer;margin:0 3px;vertical-align:middle}
+.sw.on{box-shadow:0 0 0 3px #f2d06b}
+.chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:13px !important;font-weight:bold;margin:2px 3px}
+.chip.sick{background:#fdeeee;color:#a02020}
+.chip.plan{background:#fdf6dd;color:#8d6e00}
+.chip.healed{background:#eef7ee;color:#1c6b2f}
+.pat-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.pat-header h2{margin:0}
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}.sched-grid{grid-template-columns:90px repeat(2,1fr)}}
 </style>
 </head>
 <body>
 <header><h1>Trent Doctor</h1><span id="conn"></span></header>
-<nav>
-<button data-t="visual" class="on">Визуальный план</button>
-<button data-t="text">Текстовый план</button>
-<button data-t="after">После приёма</button>
-<button data-t="care">Уход</button>
-<button data-t="schedule">Расписание</button>
-<button data-t="access">Доступ</button>
-<button data-t="patients">Пациенты</button>
-<button data-t="chat">Чат</button>
-<button data-t="settings">Настройки</button>
-</nav>
-<div id="patbar">
-<span class="lbl">Пациент</span>
-<select id="sel_patient" onchange="setCurPhone(this.value)"><option value="">— выберите из списка —</option></select>
-<button onclick="loadPatientOptions()">↻</button>
+<div class="topnav">
+    <button data-t="dashboard" class="on">Дашборд</button>
+    <button data-t="patients">Пациенты</button>
+    <button data-t="schedule">Расписание</button>
+    <button data-t="settings">Настройки</button>
 </div>
 <main>
-<section id="s-visual" class="on">
-<div class="card">
-<h2>Визуальный план лечения</h2>
-<div class="pat-target" id="target_visual"></div>
-<div id="slides"></div>
-<div class="row"><button class="mini" onclick="addSlide()">+ Добавить слайд</button><button class="mini" onclick="clearSlides()">Очистить всё</button></div>
-<label class="replabel"><input type="checkbox" id="v_replace"> Заменить план вместо добавления</label>
-<button class="act" onclick="sendVisual()">Отправить план</button>
-<div id="v_status"></div>
-</div>
+
+<!-- ДАШБОРД -->
+<section id="s-dashboard" class="on">
+    <div class="card">
+        <div class="pat-header">
+            <h2>Сегодня</h2>
+            <button class="mini" onclick="loadDashboard()">↻</button>
+        </div>
+        <div id="dash_date" class="muted" style="margin-top:0;"></div>
+        <div class="grid3" style="margin-top:10px;">
+            <div class="stat-card"><div class="stat-lbl">Записей сегодня</div><div class="big-num" id="dash_today_count">0</div></div>
+            <div class="stat-card"><div class="stat-lbl">Новых заявок</div><div class="big-num" id="dash_new_count">0</div></div>
+            <div class="stat-card"><div class="stat-lbl">Пациентов всего</div><div class="big-num" id="dash_pat_count">0</div></div>
+        </div>
+        <h3>Записи на сегодня</h3>
+        <div id="dash_today_list"><p class="muted">Загружаю...</p></div>
+        <h3>Новые заявки с сайта</h3>
+        <div id="dash_new_list"><p class="muted">Загружаю...</p></div>
+    </div>
 </section>
-<section id="s-text">
-<div class="card">
-<h2>Текстовый план лечения</h2>
-<div class="pat-target" id="target_text"></div>
-<label>План (можно многострочно)</label>
-<textarea id="t_text" placeholder="1. Имплантация 36 - 45 000&#10;2. ..."></textarea>
-<div id="t_total" class="total-box"></div>
-<button class="act" onclick="sendText()">Отправить план</button>
-<div id="t_status"></div>
-</div>
-</section>
-<section id="s-after">
-<div class="card">
-<h2>Фото и файлы после приёма</h2>
-<div class="pat-target" id="target_after"></div>
-<label>Подпись (например, Гигиена — после)</label>
-<input id="af_title" placeholder="Что сделано на приёме">
-<div id="after_files"></div>
-<div class="row"><button class="mini" onclick="addAfterInput()">+ Добавить файл</button></div>
-<button class="act" onclick="sendAfter()">Отправить файлы после приёма</button>
-<div id="af_status"></div>
-</div>
-</section>
-<section id="s-care">
-<div class="card">
-<h2>Рекомендации по уходу</h2>
-<div class="pat-target" id="target_care"></div>
-<label>Рекомендации</label>
-<textarea id="c_text" placeholder="Первые 24 часа не полоскать..."></textarea>
-<button class="act" onclick="sendCare()">Отправить рекомендации</button>
-<div id="c_status"></div>
-</div>
-</section>
-<section id="s-schedule">
-<div class="card">
-<h2>Расписание</h2>
-<label>Дата</label>
-<input id="sched_date" type="date" onchange="loadSchedule()">
-<label>Врач</label>
-<select id="sched_doctor" onchange="loadSchedule()"></select>
-<button class="mini" onclick="loadSchedule()">↻ Обновить</button>
-<div id="sched_grid"></div>
-<div id="sched_status" class="status" style="display:none;"></div>
-</div>
-</section>
-<section id="s-access">
-<div class="card">
-<h2>Доступ пациента</h2>
-<label>Телефон пациента</label>
-<input id="a_phone" placeholder="9991234567">
-<label>Имя пациента</label>
-<input id="a_name" placeholder="Анна">
-<button class="act y" onclick="issueCode()">Выдать код</button>
-<button class="act" onclick="revokeAccess()">Отозвать доступ</button>
-<div id="a_status"></div>
-<div id="a_code"></div>
-</div>
-</section>
+
+<!-- ПАЦИЕНТЫ -->
 <section id="s-patients">
-<div class="card">
-<h2>Пациенты</h2>
-<div class="row"><button class="mini" onclick="loadPatients()">↻ Обновить список</button></div>
-<div id="pat_list"><p class="muted">Загружаю...</p></div>
-</div>
-<div class="card" id="pat_detail" style="display:none">
-<div class="row"><button class="mini" onclick="closePatient()">← Все пациенты</button></div>
-<div id="pat_body"></div>
-</div>
+    <div class="card">
+        <div class="pat-header">
+            <h2>Пациенты</h2>
+            <button class="mini" onclick="loadPatients()">↻</button>
+        </div>
+        <input id="pat_search" placeholder="Поиск по имени или телефону" oninput="renderPatientsList()">
+        <div id="pat_list"><p class="muted">Загружаю...</p></div>
+    </div>
+    <div class="card" id="pat_detail" style="display:none">
+        <div class="pat-header">
+            <button class="mini" onclick="closePatient()">← Назад</button>
+            <div id="pat_detail_actions"></div>
+        </div>
+        <div id="pat_body"></div>
+    </div>
 </section>
-<section id="s-chat">
-<div class="card">
-<h2>Чат с пациентом</h2>
-<div class="pat-target" id="target_chat"></div>
-<div class="row"><button class="mini" onclick="refreshChat(true)">Обновить</button></div>
-<div id="ch_list" class="chatbox"><p class="muted">Сообщений нет</p></div>
-<label>Сообщение</label>
-<input id="ch_input" placeholder="Текст сообщения">
-<button class="act" onclick="sendChat()">Отправить</button>
-<div id="ch_status"></div>
-</div>
+
+<!-- РАСПИСАНИЕ -->
+<section id="s-schedule">
+    <div class="card">
+        <h2>Расписание</h2>
+        <div class="grid2">
+            <div><label>Дата</label><input id="sched_date" type="date" onchange="loadSchedule()"></div>
+            <div><label>Врач</label><select id="sched_doctor" onchange="loadSchedule()"></select></div>
+        </div>
+        <label>Слоты на день (каждый с новой строки или через запятую, формат 08:00-09:00)</label>
+        <textarea id="sched_slots_input" placeholder="08:00-09:00&#10;09:00-11:00&#10;14:00-17:00"></textarea>
+        <div class="row">
+            <button class="mini y" onclick="saveScheduleSlots()">Сохранить слоты</button>
+            <button class="mini" onclick="loadSchedule()">↻ Обновить</button>
+        </div>
+        <div id="sched_status" class="status" style="display:none;"></div>
+        <div id="sched_grid"></div>
+    </div>
 </section>
+
+<!-- НАСТРОЙКИ -->
 <section id="s-settings">
-<div class="card">
-<h2>Настройки подключения</h2>
-<div id="conn_state" class="status">Не проверялось</div>
-<label>Bot token (от @BotFather)</label>
-<input id="set_token">
-<label>Chat ID (личка или группа клиники)</label>
-<input id="set_chat">
-<label>Supabase Project URL</label>
-<input id="set_url" placeholder="https://xxxx.supabase.co">
-<label>Supabase anon key</label>
-<input id="set_key" placeholder="eyJ... или sb_publishable_...">
-<button class="act" onclick="saveSettings()">Сохранить настройки</button>
-<button class="act y" onclick="testConn()">Проверить связь</button>
-<label style="margin-top:16px;">Врачи клиники (по одному в строке: Имя | Специальность)</label>
-<textarea id="set_doctors" placeholder="Янаки Дмитрий Дмитриевич | Стоматолог-ортопед"></textarea>
-<button class="act" onclick="saveDoctors()">Сохранить врачей</button>
-</div>
+    <div class="card">
+        <h2>Подключение</h2>
+        <div id="conn_state" class="status">Не проверялось</div>
+        <label>Bot token (Telegram)</label><input id="set_token">
+        <label>Chat ID</label><input id="set_chat">
+        <label>Supabase URL</label><input id="set_url" placeholder="https://xxxx.supabase.co">
+        <label>Supabase anon key</label><input id="set_key">
+        <div class="row">
+            <button class="mini y" onclick="saveSettings()">Сохранить</button>
+            <button class="mini" onclick="testConn()">Проверить связь</button>
+        </div>
+    </div>
+    <div class="card">
+        <h2>Врачи клиники</h2>
+        <p class="muted" style="margin-top:0;">По одному в строке: Имя | Специальность</p>
+        <textarea id="set_doctors"></textarea>
+        <button class="mini y" onclick="saveDoctors()">Сохранить врачей</button>
+    </div>
 </section>
+
 </main>
 <script>
 var LSK={token:'trent_tg_token',chat:'trent_tg_chat',url:'trent_sb_url',key:'trent_sb_key',diag:'trent_diagnoses',pat:'trent_cur_pat',doctors:'trent_doctors'};
@@ -224,14 +183,22 @@ var DEFAULT_DOCTORS=[
     {id:'d3',name:'Селахова Айшат Сулеймановна',spec:'Стоматолог-терапевт'},
     {id:'d4',name:'Евстигнеева Дарья Дмитриевна',spec:'Стоматолог-хирург-имплантолог'}
 ];
-var SLOTS=['08:00 — 09:30','09:30 — 11:00','11:00 — 12:30','13:00 — 14:30','15:00 — 16:30'];
+var DEFAULT_SLOTS=['08:00 — 09:00','09:00 — 11:00','11:00 — 13:00','14:00 — 16:00','16:00 — 18:00'];
+var curSlots=null;
+var curPat=null, patRows=[], allRows=[], allPatients=[];
+var editCtx=null;
+
 function $(id){return document.getElementById(id)}
 function digits(p){return (p||'').replace(/\D/g,'').slice(-10)}
 function sbCfg(){return {url:(localStorage.getItem(LSK.url)||'').trim().replace(/\/+$/,''),key:(localStorage.getItem(LSK.key)||'').trim()}}
 function tgCfg(){return {token:(localStorage.getItem(LSK.token)||'').trim(),chat:(localStorage.getItem(LSK.chat)||'').trim()}}
 function getDoctors(){try{var d=JSON.parse(localStorage.getItem(LSK.doctors)||'null');if(Array.isArray(d)&&d.length)return d}catch(e){}return DEFAULT_DOCTORS}
-function saveDoctors(){var lines=($('set_doctors').value||'').split('\n').map(function(x){return x.trim()}).filter(Boolean);var out=[];lines.forEach(function(l,i){var parts=l.split('|').map(function(x){return x.trim()});if(parts[0])out.push({id:'d'+(i+1),name:parts[0],spec:parts[1]||'Врач'})});if(!out.length){alert('Введите хотя бы одного врача');return}localStorage.setItem(LSK.doctors,JSON.stringify(out));alert('Врачи сохранены ('+out.length+').');fillSchedDoctors();}
+function saveDoctors(){var lines=($('set_doctors').value||'').split('\n').map(function(x){return x.trim()}).filter(Boolean);var out=[];lines.forEach(function(l,i){var parts=l.split('|').map(function(x){return x.trim()});if(parts[0])out.push({id:'d'+(i+1),name:parts[0],spec:parts[1]||'Врач'})});if(!out.length){alert('Введите хотя бы одного врача');return}localStorage.setItem(LSK.doctors,JSON.stringify(out));alert('Врачи сохранены ('+out.length+').');fillSchedDoctors()}
 function fillSchedDoctors(){var sel=$('sched_doctor');if(!sel)return;var ds=getDoctors();var cur=sel.value;sel.innerHTML=ds.map(function(d){return '<option value="'+escapeHtml(d.name)+'">'+escapeHtml(d.name+' · '+d.spec)+'</option>'}).join('');if(cur&&ds.some(function(d){return d.name===cur}))sel.value=cur}
+function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function fmt(n){n=Math.round(Math.abs(Number(n)||0));return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+function fmtDate(s){return s?new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):''}
+
 var DIAG_BASE=['Кариес','Глубокий кариес','Пульпит','Периодонтит','Гингивит','Пародонтит','Трещина / скол эмали','Клиновидный дефект','Старая пломба изношена','Нужна замена пломбы','Нужна коронка','Нужен винир','Нужен мост','Имплантация','Удаление зуба','Удаление зуба мудрости','Профессиональная гигиена','Кровоточивость дёсен','Прикорневой кариес','Нужен снимок (КЛКТ)','Здоров — наблюдение','Под вопросом, нужен осмотр'];
 function diagsAll(){var mine=[];try{mine=JSON.parse(localStorage.getItem(LSK.diag)||'[]')}catch(e){mine=[]}return DIAG_BASE.concat(mine.filter(function(d){return DIAG_BASE.indexOf(d)<0}))}
 function diagRemember(d){d=(d||'').trim();if(!d)return;var mine=[];try{mine=JSON.parse(localStorage.getItem(LSK.diag)||'[]')}catch(e){mine=[]}if(diagsAll().indexOf(d)>=0)return;mine.push(d);localStorage.setItem(LSK.diag,JSON.stringify(mine))}
@@ -241,240 +208,249 @@ async function sbQuery(params){var c=sbCfg();if(!c.url||!c.key)return null;try{v
 async function sbDelete(id){var c=sbCfg();if(!c.url||!c.key)return {ok:false,err:'нет настроек Supabase'};try{var res=await fetch(c.url+'/rest/v1/trent_data?id=eq.'+id,{method:'DELETE',headers:{'apikey':c.key,'Authorization':'Bearer '+c.key}});if(res.ok)return {ok:true};var t=await res.text();return{ok:false,err:res.status+' '+t.slice(0,200)}}catch(e){return{ok:false,err:'сеть: '+e.message}}}
 async function tgSend(text){var c=tgCfg();if(!c.token||!c.chat)return;try{await fetch('https://api.telegram.org/bot'+c.token+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:c.chat,text:text})})}catch(e){}}
 
-var patOptions=[];
-function curPhone(){return localStorage.getItem(LSK.pat)||''}
-function setCurPhone(p){p=digits(p);if(p)localStorage.setItem(LSK.pat,p);else localStorage.removeItem(LSK.pat);updatePatTargets()}
-function patLabel(p){var o=patOptions.find(function(x){return x.p===p});return o?(o.name?o.name+' — ':'')+'+7 '+p:'+7 '+p}
-function updatePatTargets(){var sel=$('sel_patient');if(sel&&sel.value!==curPhone())sel.value=curPhone();['target_visual','target_text','target_after','target_care','target_chat'].forEach(function(id){var el=$(id);if(!el)return;el.innerHTML=curPhone()?('Получатель: <b>'+escapeHtml(patLabel(curPhone()))+'</b>'):'Сначала выберите пациента в полосе сверху'});var ap=$('a_phone');if(ap&&curPhone()&&!ap.value.trim())ap.value=curPhone()}
-async function loadPatientOptions(){var rows=await sbQuery('select=*&order=created_at.desc&limit=500');if(!rows)return;var byPhone={};rows.forEach(function(r){var p=String(r.phone||'');if(!p)return;if(!byPhone[p])byPhone[p]=[];byPhone[p].push(r)});patOptions=[];Object.keys(byPhone).forEach(function(p){patOptions.push({p:p,name:patName(byPhone[p])})});var sel=$('sel_patient');if(sel){sel.innerHTML='<option value="">— выберите из списка —</option>'+patOptions.map(function(o){return '<option value="'+o.p+'">'+escapeHtml(o.name?o.name+' — ':'')+'+7 '+o.p+'</option>'}).join('');sel.value=curPhone()}updatePatTargets()}
-function pickPatient(p,tab){setCurPhone(p);updatePatTargets();document.querySelector('nav button[data-t="'+tab+'"]').click();window.scrollTo(0,0)}
+/* НАВИГАЦИЯ */
+document.querySelectorAll('.topnav button').forEach(function(b){
+    b.onclick=function(){
+        document.querySelectorAll('.topnav button').forEach(function(x){x.classList.remove('on')});
+        document.querySelectorAll('main section').forEach(function(x){x.classList.remove('on')});
+        b.classList.add('on'); $('s-'+b.dataset.t).classList.add('on');
+        if(b.dataset.t==='dashboard') loadDashboard();
+        if(b.dataset.t==='patients') loadPatients();
+        if(b.dataset.t==='schedule') initSchedule();
+    };
+});
 
-async function loadPlanPayload(p){var rows=await sbQuery('phone=eq.'+p+'&kind=eq.plan&order=created_at.desc&limit=20&select=*');var slides=[],items='',title='',desc='',total='',groups=[];(rows||[]).forEach(function(r){var pl=r.payload||{};if(!slides.length&&Array.isArray(pl.slides))slides=pl.slides;if(!items&&pl.items)items=pl.items;if(!title&&pl.title)title=pl.title;if(!desc&&pl.desc)desc=pl.desc;if(!total&&pl.total)total=pl.total;if(!groups.length&&Array.isArray(pl.groups))groups=pl.groups});return {slides:slides,items:items,title:title,desc:desc,total:total,groups:groups,rows:rows||[]}}
-async function savePlanPayload(p,payload,oldRows){for(var i=0;i<oldRows.length;i++){await sbDelete(oldRows[i].id)}return await sbInsert({kind:'plan',phone:p,payload:payload})}
-function parsePrices(text){var total=0;(text||'').split(/\r?\n/).forEach(function(line){if(!line.trim())return;var m=line.match(/(\d{1,3}(?:[ \u00A0,]\d{3})+|\d+)(?=\s*(?:₽|руб\.?|р\.?|\s*$))/gi);if(m){var num=m[m.length-1].replace(/[ ,\u00A0]/g,'');var v=parseFloat(num);if(!isNaN(v)&&v>0)total+=v}});return total}
-function calcTotalText(){var box=$('t_total');var text=($('t_text').value||'').trim();if(!text){box.style.display='none';return}var total=parsePrices(text);box.style.display='block';if(total>0){box.textContent='Итого: '+fmt(total)+' ₽';box.style.fontSize='18px'}else{box.textContent='Цены не найдены — напишите в строках число (например, «Коронка - 75 000»)';box.style.fontSize='13px'}}
-
-document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('on')});document.querySelectorAll('main section').forEach(function(x){x.classList.remove('on')});b.classList.add('on');$('s-'+b.dataset.t).classList.add('on');if(b.dataset.t==='chat')refreshChat(false);if(b.dataset.t==='patients')loadPatients();if(b.dataset.t==='schedule')initSchedule();};});
-$('t_text').addEventListener('input',calcTotalText);
-
+/* НАСТРОЙКИ */
 function fillSettings(){$('set_token').value=localStorage.getItem(LSK.token)||'';$('set_chat').value=localStorage.getItem(LSK.chat)||'';$('set_url').value=localStorage.getItem(LSK.url)||'';$('set_key').value=localStorage.getItem(LSK.key)||'';$('set_doctors').value=getDoctors().map(function(d){return d.name+' | '+d.spec}).join('\n')}
 function saveSettings(){localStorage.setItem(LSK.token,$('set_token').value.trim());localStorage.setItem(LSK.chat,$('set_chat').value.trim());localStorage.setItem(LSK.url,$('set_url').value.trim().replace(/\/+$/,''));localStorage.setItem(LSK.key,$('set_key').value.trim());testConn()}
-async function testConn(){var s=$('conn_state');var t=tgCfg(),u=sbCfg();var out=[];if(t.token&&t.chat){try{var r=await fetch('https://api.telegram.org/bot'+t.token+'/getMe');var j=await r.json();out.push(j.ok?'✓ Telegram: бот @'+j.result.username+' доступен':'✗ Telegram: токен отклонён')}catch(e){out.push('✗ Telegram: сеть недоступна')}}else out.push('• Telegram: не заполнен');if(u.url&&u.key&&u.url.indexOf('xxxx')<0){try{var r2=await fetch(u.url+'/rest/v1/trent_data?select=id&limit=1',{headers:{'apikey':u.key,'Authorization':'Bearer '+u.key}});if(r2.ok)out.push('✓ Supabase: таблица доступна');else if(r2.status===401)out.push('✗ Supabase: ошибка 401 (ключ не принят)');else out.push('✗ Supabase: ошибка '+r2.status)}catch(e){out.push('✗ Supabase: сеть недоступна')}}else out.push('• Supabase: не заполнен');s.innerHTML=out.join('<br>');s.className='status'+(out.some(function(x){return x.indexOf('✗')===0})?' err':'');$('conn').textContent=(out.some(function(x){return x.indexOf('✓')===0}))?'онлайн':'офлайн'}
+async function testConn(){var s=$('conn_state');var t=tgCfg(),u=sbCfg();var out=[];if(t.token&&t.chat){try{var r=await fetch('https://api.telegram.org/bot'+t.token+'/getMe');var j=await r.json();out.push(j.ok?'✓ Telegram: бот @'+j.result.username+' доступен':'✗ Telegram: токен отклонён')}catch(e){out.push('✗ Telegram: сеть недоступна')}}else out.push('• Telegram: не заполнен');if(u.url&&u.key&&u.url.indexOf('xxxx')<0){try{var r2=await fetch(u.url+'/rest/v1/trent_data?select=id&limit=1',{headers:{'apikey':u.key,'Authorization':'Bearer '+u.key}});if(r2.ok)out.push('✓ Supabase: таблица доступна');else if(r2.status===401)out.push('✗ Supabase: ошибка 401');else out.push('✗ Supabase: ошибка '+r2.status)}catch(e){out.push('✗ Supabase: сеть недоступна')}}else out.push('• Supabase: не заполнен');s.innerHTML=out.join('<br>');s.className='status'+(out.some(function(x){return x.indexOf('✗')===0})?' err':'');$('conn').textContent=(out.some(function(x){return x.indexOf('✓')===0}))?'онлайн':'офлайн'}
 
-async function issueCode(){var p=digits($('a_phone').value)||curPhone(),n=$('a_name').value.trim();var s=$('a_status');if(p.length!==10){s.className='status err';s.textContent='Введите телефон: 10 цифр';return}var code=String(Math.floor(100000+Math.random()*900000));var olds=await sbQuery('phone=eq.'+p+'&kind=eq.access&select=id');if(olds&&olds.length){for(var i=0;i<olds.length;i++){await sbDelete(olds[i].id)}}var r=await sbInsert({kind:'access',phone:p,payload:{code:code,name:n}});if(r.ok){s.className='status';s.textContent='✓ Код сохранён.';$('a_code').innerHTML='<div class="codebox">'+code+'</div>';tgSend('Код доступа для +7 ('+p.slice(0,3)+') '+p.slice(3,6)+'-'+p.slice(6,10)+' ('+n+'): '+code);loadPatientOptions()}else{s.className='status err';s.textContent='✗ Не удалось сохранить код: '+r.err;$('a_code').innerHTML=''}}
-async function revokeAccess(){var p=digits($('a_phone').value)||curPhone();var s=$('a_status');if(p.length!==10){s.className='status err';s.textContent='Введите телефон: 10 цифр';return}if(!confirm('Отозвать доступ?'))return;var olds=await sbQuery('phone=eq.'+p+'&kind=eq.access&select=id');if(olds&&olds.length){for(var i=0;i<olds.length;i++){await sbDelete(olds[i].id)}}s.className='status';s.textContent='✓ Доступ отозван.';$('a_code').innerHTML='';tgSend('Доступ отозван у пациента +7 '+p)}
+/* ДАШБОРД */
+async function loadDashboard(){
+    var d=new Date();
+    $('dash_date').textContent=d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+    var rows=await sbQuery('select=*&order=created_at.desc&limit=500');
+    if(!rows){$('dash_today_list').innerHTML='<p class="muted">Нет связи с базой.</p>';$('dash_new_list').innerHTML='';return}
+    var today=d.toISOString().slice(0,10);
+    var todayAppts=rows.filter(function(r){var p=r.payload||{};return (r.kind==='appointment'||(r.kind==='booking'&&p.time))&&p.date===today});
+    var newBookings=rows.filter(function(r){return r.kind==='booking'&&!(r.payload||{}).time});
+    var byPhone={}; rows.forEach(function(r){var p=String(r.phone||''); if(p) byPhone[p]=1;});
+    $('dash_today_count').textContent=todayAppts.length;
+    $('dash_new_count').textContent=newBookings.length;
+    $('dash_pat_count').textContent=Object.keys(byPhone).length;
 
-var curPat=null,patRows=[];
+    if(!todayAppts.length) $('dash_today_list').innerHTML='<p class="muted">На сегодня записей нет.</p>';
+    else $('dash_today_list').innerHTML=todayAppts.map(function(r){var p=r.payload||{};return '<div class="trow"><div><b>'+escapeHtml(p.time||'—')+'</b> · '+escapeHtml(p.doctor||'—')+'<br><span class="pat-info">'+escapeHtml(p.name||p.title||'')+' · +7 '+escapeHtml(r.phone||'')+'</span></div><button class="mini" onclick="openPatient(\''+r.phone+'\')">Открыть</button></div>'}).join('');
+
+    if(!newBookings.length) $('dash_new_list').innerHTML='<p class="muted">Новых заявок нет.</p>';
+    else $('dash_new_list').innerHTML=newBookings.slice(0,10).map(function(r){var p=r.payload||{};return '<div class="trow"><div><b>'+escapeHtml(p.name||'—')+'</b> · настрой: '+escapeHtml(p.mood||'—')+'<br><span class="pat-info">+7 '+escapeHtml(r.phone||'')+' · '+fmtDate(r.created_at)+'</span></div><button class="mini" onclick="openPatient(\''+r.phone+'\')">Открыть</button></div>'}).join('');
+}
+
+/* ПАЦИЕНТЫ */
 function patName(rows){var n='';rows.forEach(function(r){if(r.kind==='access'&&r.payload&&r.payload.name)n=r.payload.name});if(!n)rows.forEach(function(r){if(r.kind==='booking'&&r.payload&&r.payload.name)n=r.payload.name});return n}
-async function loadPatients(){ $('pat_list').innerHTML='<p class="muted">Загружаю...</p>';var rows=await sbQuery('select=*&order=created_at.desc&limit=500');if(!rows){$('pat_list').innerHTML='<p class="muted">Нет связи с базой.</p>';return}if(!rows.length){$('pat_list').innerHTML='<p class="muted">Пациентов пока нет.</p>';return}var byPhone={};rows.forEach(function(r){var p=String(r.phone||'');if(!p)return;if(!byPhone[p])byPhone[p]=[];byPhone[p].push(r)});var h='';Object.keys(byPhone).forEach(function(p){var rs=byPhone[p],n=patName(rs);var cnt=function(k){var c=0;rs.forEach(function(r){if(r.kind===k)c++});return c};h+='<div class="pat-row" onclick="openPatient(\''+p+'\')"><div><div class="pat-name">'+escapeHtml(n||('+'+p))+'</div><div class="pat-info">+7 '+p.slice(0,3)+' '+p.slice(3,6)+'-'+p.slice(6,8)+'-'+p.slice(8,10)+'</div></div><div class="pat-info" style="text-align:right">план: '+cnt('plan')+' · уход: '+cnt('care')+' · фото: '+cnt('after')+'<br>приём: '+cnt('appointment')+' · запись: '+cnt('booking')+' · зубы: '+cnt('tooth')+'</div></div>'});$('pat_list').innerHTML=h;patOptions=[];Object.keys(byPhone).forEach(function(p){patOptions.push({p:p,name:patName(byPhone[p])})});var sel=$('sel_patient');if(sel){sel.innerHTML='<option value="">— выберите из списка —</option>'+patOptions.map(function(o){return '<option value="'+o.p+'">'+escapeHtml(o.name?o.name+' — ':'')+'+7 '+o.p+'</option>'}).join('');sel.value=curPhone()}updatePatTargets()}
-function openPatient(p){curPat=p;$('pat_detail').style.display='block';$('pat_body').innerHTML='<p class="muted">Загружаю...</p>';renderPatient();window.scrollTo(0,0)}
+async function loadPatients(){
+    $('pat_list').innerHTML='<p class="muted">Загружаю...</p>';
+    var rows=await sbQuery('select=*&order=created_at.desc&limit=500');
+    if(!rows){$('pat_list').innerHTML='<p class="muted">Нет связи с базой.</p>';return}
+    allRows=rows;
+    var byPhone={}; rows.forEach(function(r){var p=String(r.phone||'');if(!p)return;if(!byPhone[p])byPhone[p]=[];byPhone[p].push(r)});
+    allPatients=Object.keys(byPhone).map(function(p){return {phone:p,name:patName(byPhone[p]),rows:byPhone[p]}});
+    renderPatientsList();
+}
+function renderPatientsList(){
+    var q=($('pat_search').value||'').trim().toLowerCase();
+    var list=allPatients.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>=0||p.phone.indexOf(q)>=0});
+    if(!list.length){$('pat_list').innerHTML='<p class="muted">Ничего не найдено.</p>';return}
+    $('pat_list').innerHTML=list.map(function(p){
+        var cnt=function(k){return p.rows.filter(function(r){return r.kind===k}).length};
+        return '<div class="pat-row" onclick="openPatient(\''+p.phone+'\')"><div><div class="pat-name">'+escapeHtml(p.name||('+7 '+p.phone))+'</div><div class="pat-info">+7 '+p.phone+'</div></div><div class="pat-info" style="text-align:right">план: '+cnt('plan')+' · фото: '+cnt('after')+'<br>приём: '+cnt('appointment')+' · зубы: '+cnt('tooth')+'</div></div>';
+    }).join('');
+}
+function openPatient(p){
+    curPat=digits(p); $('pat_detail').style.display='block';
+    $('pat_body').innerHTML='<p class="muted">Загружаю...</p>';
+    renderPatient(); window.scrollTo(0,0);
+}
 function closePatient(){$('pat_detail').style.display='none';curPat=null}
 
 var W={small:3,medium:7,big:15};
 var WL={small:'мелкая (+3%)',medium:'средняя (+7%)',big:'крупная (+15%)'};
 
 async function renderPatient(){
-if(!curPat)return;$('pat_body').innerHTML='<p class="muted">Загружаю...</p>';
-var rows=await sbQuery('phone=eq.'+curPat+'&order=created_at.desc&limit=300');patRows=rows||[];
-var name=patName(patRows);
-var h='<h2 style="margin-top:4px">'+escapeHtml(name||('Пациент +7 '+curPat))+'</h2>';
-h+='<div class="pat-info">Телефон: +7 '+curPat+'</div>';
-h+='<div class="row" style="margin-top:10px">'+'<button class="mini" onclick="pickPatient(\''+curPat+'\',\'visual\')">→ Визуальный план</button>'+'<button class="mini" onclick="pickPatient(\''+curPat+'\',\'text\')">→ Текстовый план</button>'+'<button class="mini" onclick="pickPatient(\''+curPat+'\',\'after\')">→ После приёма</button>'+'<button class="mini" onclick="pickPatient(\''+curPat+'\',\'care\')">→ Уход</button>'+'<button class="mini" onclick="pickPatient(\''+curPat+'\',\'chat\')">→ Чат</button>'+'</div>';
+    if(!curPat)return;
+    $('pat_body').innerHTML='<p class="muted">Загружаю...</p>';
+    var rows=await sbQuery('phone=eq.'+curPat+'&order=created_at.desc&limit=300'); patRows=rows||[];
+    var name=patName(patRows);
+    var h='<h2>'+escapeHtml(name||('Пациент +7 '+curPat))+'</h2><div class="pat-info">+7 '+curPat+'</div>';
 
-var teeth=patRows.filter(function(r){return r.kind==='tooth'});
-var latest={},hyg=false;teeth.forEach(function(r){var p=r.payload||{};if(p.state==='hygiene'){hyg=true;return}var n=String(p.num||'');if(!n)return;if(!latest[n])latest[n]=p});
-var sickList=[],planList=[],healedList=[];Object.keys(latest).forEach(function(k){var st=latest[k].state||'plan';if(st==='sick')sickList.push(k);else if(st==='plan')planList.push(k);else if(st==='healed')healedList.push(k+' ('+WL[latest[k].weight||'small']+')')});
-var totalDeduction=0;Object.keys(latest).forEach(function(k){var st=latest[k].state||'plan';if(st==='sick'||st==='plan')totalDeduction+=(W[latest[k].weight||'medium']||7)});
-var hp=100-totalDeduction;Object.keys(latest).forEach(function(k){if((latest[k].state||'')==='healed')hp+=(W[latest[k].weight||'small']||3)});if(hyg)hp+=5;if(hp>100)hp=100;if(hp<0)hp=0;
+    // Плитки разделов
+    h+='<div class="pill-row" style="margin-top:12px;">'+
+       '<button class="pill on" onclick="showPatTab(this,\'plan\')">План</button>'+
+       '<button class="pill" onclick="showPatTab(this,\'files\')">Фото и файлы</button>'+
+       '<button class="pill" onclick="showPatTab(this,\'care\')">Уход</button>'+
+       '<button class="pill" onclick="showPatTab(this,\'appt\')">Записи</button>'+
+       '<button class="pill" onclick="showPatTab(this,\'teeth\')">Зубы</button>'+
+       '<button class="pill" onclick="showPatTab(this,\'money\')">Бонусы</button>'+
+       '<button class="pill" onclick="showPatTab(this,\'chat\')">Чат</button>'+
+       '<button class="pill" onclick="showPatTab(this,\'access\')">Доступ</button>'+
+       '</div>';
 
-h+='<div class="slide" style="background:#fff;border:1px solid #eadfc6;border-radius:12px;margin-top:16px">';
-h+='<div class="subhead" style="margin:0;border:none;padding:0">Здоровье зубов</div>';
-h+='<div class="bal" style="font-size:30px;margin:4px 0">'+Math.round(hp)+'%</div>';
-h+='<p class="muted" style="margin-top:0">Здоровых зубов: '+(32-Object.keys(latest).length)+' из 32 · требуют внимания: '+Object.keys(latest).length+(totalDeduction?' · вычтено за работы: -'+totalDeduction+'%':'')+(hyg?' · гигиена +5%':'')+'</p>';
-if(sickList.length)h+='<p style="font-size:13px;margin:4px 0"><span style="color:#a02020;font-weight:bold">Требуют лечения:</span> '+sickList.map(function(n){return '<span class="chip sick">'+n+'</span>'}).join('')+'</p>';
-if(planList.length)h+='<p style="font-size:13px;margin:4px 0"><span style="color:#8d6e00;font-weight:bold">В плане:</span> '+planList.map(function(n){return '<span class="chip plan">'+n+'</span>'}).join('')+'</p>';
-if(healedList.length)h+='<p style="font-size:13px;margin:4px 0"><span style="color:#1c6b2f;font-weight:bold">Вылечены:</span> '+healedList.map(function(n){return '<span class="chip healed">'+n+'</span>'}).join('')+'</p>';
-h+='</div>';
-
-h+='<div class="subhead">Записи и приёмы</div>';
-var bksAll=patRows.filter(function(r){return r.kind==='booking'||r.kind==='appointment'});
-if(bksAll.length){bksAll.slice(0,8).forEach(function(r){var b=r.payload||{};h+='<div class="trow"><div><b>'+(r.kind==='appointment'?'Приём':'Запись')+': '+escapeHtml((b.date||'—')+(b.time?' '+b.time:''))+'</b> · '+escapeHtml(b.doctor||b.spec||'—')+(b.duration?' · '+escapeHtml(b.duration):'')+'<br><span class="pat-info">'+escapeHtml(b.name||b.title||'')+' · '+fmtDate(r.created_at)+'</span></div><button class="delbtn" onclick="delRow('+r.id+',\'запись\')">✕</button></div>'})}
-else h+='<p class="muted">Записей нет.</p>';
-
-h+='<div class="subhead">Назначить приём</div>';
-var ds=getDoctors();
-h+='<div class="slide"><label>Дата и время</label><div class="row"><input id="ap_date" type="date" style="flex:1.2"><select id="ap_time" style="flex:1">'+SLOTS.map(function(s){return '<option value="'+s+'">'+s+'</option>'}).join('')+'</select></div><label>Врач</label><select id="ap_doc">'+ds.map(function(d){return '<option value="'+escapeHtml(d.name)+'">'+escapeHtml(d.name+' · '+d.spec)+'</option>'}).join('')+'</select><input id="ap_title" placeholder="Что за приём (например, Гигиена)" style="margin-top:8px"><button class="act y" onclick="sendAppt()">Записать пациента</button></div>';
-
-var wals=patRows.filter(function(r){return r.kind==='wallet'});var bal=0;wals.forEach(function(r){bal+=Number((r.payload||{}).delta)||0});
-h+='<div class="subhead">Бонусный счёт</div>';h+='<div class="bal">'+fmt(bal)+' ₽</div>';
-if(wals.length){wals.slice(0,5).forEach(function(r){var p=r.payload||{};var d=Number(p.delta)||0;h+='<div class="trow"><div>'+(d>=0?'+':'−')+' '+fmt(d)+' ₽<br><span class="pat-info">'+escapeHtml(p.note||(d>=0?'Начисление':'Списание'))+' · '+fmtDate(r.created_at)+'</span></div><div><button class="edbtn" onclick="editWallet('+r.id+')">✎</button> <button class="delbtn" onclick="delWallet('+r.id+')">✕</button></div></div>'})}
-h+='<div class="slide"><label>Начислить / списать бонусы</label><div class="row"><select id="w_dir" style="flex:1"><option value="+">Начислить</option><option value="-">Списать</option></select><input id="w_sum" type="number" placeholder="500" style="flex:1"></div><input id="w_note" placeholder="Комментарий" style="margin-top:8px"><button class="act y" onclick="addWallet()">Провести операцию</button></div>';
-
-var pl=patRows.filter(function(r){return r.kind==='plan'&&((r.payload&&r.payload.slides&&r.payload.slides.length)||(r.payload&&r.payload.items))})[0];
-h+='<div class="subhead">План лечения у пациента</div>';
-if(pl){var sl=(pl.payload&&pl.payload.slides)||[];var it=(pl.payload&&pl.payload.items)||'';var tt=(pl.payload&&pl.payload.total)?Number(pl.payload.total):0;
-if(sl.length){h+='<div class="row">';sl.forEach(function(s,i){var src=(s&&s.src)?s.src:s;h+='<div class="thumb"><img src="'+src+'"><button class="delbtn" onclick="delPlanSlide('+i+')">✕ Слайд '+(i+1)+'</button></div>'});h+='</div>';h+='<button class="delbtn" style="width:100%;margin-top:10px" onclick="delAllSlides()">🗑 Удалить все слайды</button>'}else h+='<p class="muted">Слайдов нет.</p>';
-if(it){h+='<div class="slide" style="margin-top:8px"><div style="font-size:13px;white-space:pre-wrap">'+escapeHtml(it)+'</div>'+(tt>0?'<div class="bal" style="text-align:right">Итого: '+fmt(tt)+' ₽</div>':'')+'<div class="row"><button class="edbtn" onclick="editPlanText()">✎ Изменить этапы</button><button class="delbtn" onclick="delPlanItems()">✕ Убрать этапы</button></div></div>'}else h+='<p class="muted">Этапов лечения нет.</p>'}
-else h+='<p class="muted">План не отправлялся.</p>';
-
-var aft=patRows.filter(function(r){return r.kind==='after'});
-h+='<div class="subhead">Фото и файлы после приёма ('+aft.length+')</div>';
-if(aft.length){
-    aft.slice(0,10).forEach(function(r){
-        var p=r.payload||{};
-        var ph=(p.photos||[]).map(function(x){
-            var src=(typeof x==='string')?x:(x.src||x.url||'');
-            var lbl=(typeof x==='object'&&x.label)?x.label:'';
-            var nm=(typeof x==='object'&&x.name)?x.name:'';
-            var isImg=(typeof x==='object'&&typeof x.isImage==='boolean')?x.isImage:/\.(jpg|jpeg|png|gif|webp|bmp|svg)(\?|$)/i.test(src);
-            if(!src) return '<div class="filechip" style="border-color:#e0b4b4;color:#a02020;">Не загружено:<br>'+escapeHtml(nm||'файл')+'</div>';
-            if(isImg) return '<div style="text-align:center"><img src="'+src+'">'+(lbl?'<span class="pat-info">'+lbl+'</span>':'')+'</div>';
-            return '<div class="filechip"><div style="font-size:20px;">📎</div><div class="pat-info" style="word-break:break-word;">'+escapeHtml(nm||'Файл')+'</div><a href="'+src+'" target="_blank">Открыть</a>'+(lbl?'<div class="pat-info">'+lbl+'</div>':'')+'</div>';
-        }).join('');
-        h+='<div class="slide" style="margin-top:8px"><b style="font-size:14px">'+escapeHtml(p.title||'После приёма')+'</b> <span class="pat-info">· '+fmtDate(r.created_at)+' · файлов: '+((p.photos||[]).length)+'</span><div class="aftthumbs">'+ph+'</div><div class="row"><button class="edbtn" onclick="editAfterTitle('+r.id+')">✎ Подпись</button><button class="delbtn" onclick="delRow('+r.id+',\'фото после приёма\')">✕ Удалить у пациента</button></div></div>';
-    });
-} else h+='<p class="muted">Фото и файлы после приёма не загружались.</p>';
-
-var cares=patRows.filter(function(r){return r.kind==='care'});
-h+='<div class="subhead">Рекомендации по уходу ('+cares.length+')</div>';
-if(cares.length){cares.forEach(function(r){h+='<div class="slide" style="margin-top:8px"><span class="pat-info">'+fmtDate(r.created_at)+'</span><div style="font-size:13px;white-space:pre-wrap;margin-top:4px">'+escapeHtml((r.payload&&r.payload.text)||'')+'</div><div class="row"><button class="edbtn" onclick="editCare('+r.id+')">✎ Изменить</button><button class="delbtn" onclick="delRow('+r.id+',\'уход\')">✕ Удалить у пациента</button></div></div>'})}
-else h+='<p class="muted">Памяток нет.</p>';
-
-var srv=patRows.filter(function(r){return r.kind==='survey'});
-h+='<div class="subhead">Отзывы пациента ('+srv.length+')</div>';
-if(srv.length){srv.slice(0,10).forEach(function(r){var p=r.payload||{};var stars='★★★★★'.slice(0,Number(p.stars)||0);h+='<div class="trow"><div><span class="stars-s">'+escapeHtml(stars)+'</span>'+(p.appt?' <span class="pat-info">приём '+escapeHtml(p.appt)+'</span>':'')+(p.feel?'<div style="margin-top:4px">'+escapeHtml(p.feel)+'</div>':'')+'<span class="pat-info">'+fmtDate(r.created_at)+'</span></div><button class="delbtn" onclick="delSurvey('+r.id+')">✕</button></div>'})}
-else h+='<p class="muted">Пациент пока ничего не оценивал.</p>';
-
-h+='<div class="subhead">История по зубам</div>';
-if(teeth.length){var lbl={healed:'Вылечен',plan:'В плане',sick:'Требует лечения',hygiene:'Гигиена проведена'};teeth.slice(0,12).forEach(function(r){var p=r.payload||{};var extra=(p.state==='healed')?' · '+WL[p.weight||'small']:'';h+='<div class="trow"><div><b>Зуб '+(p.num?escapeHtml(String(p.num)):'—')+'</b> · '+escapeHtml(lbl[p.state]||p.state||'')+extra+(p.note?' · '+escapeHtml(p.note):'')+'<br><span class="pat-info">'+fmtDate(r.created_at)+'</span></div><div><button class="edbtn" onclick="editTooth('+r.id+')">✎</button> <button class="delbtn" onclick="delTooth('+r.id+')">✕</button></div></div>'})}
-else h+='<p class="muted">Записей по зубам нет.</p>';
-h+='<div class="slide"><label>Добавить запись по зубу</label><div class="row"><input id="th_num" type="number" min="11" max="48" placeholder="№ зуба" style="flex:1"><select id="th_state" style="flex:1"><option value="healed">Вылечен</option><option value="plan">В плане</option><option value="sick">Требует лечения</option><option value="hygiene">Гигиена (+5%)</option></select></div><label>Вес вылеченной работы</label><select id="th_weight"><option value="small">Мелкая (+3%)</option><option value="medium">Средняя (+7%)</option><option value="big">Крупная (+15%)</option></select><input id="th_note" placeholder="Комментарий" style="margin-top:8px"><button class="act y" onclick="addTooth()">Сохранить запись</button></div>';
-
-var acc=patRows.filter(function(r){return r.kind==='access'})[0];
-h+='<div class="subhead">Доступ</div>';
-if(acc){h+='<p class="muted">Код: '+escapeHtml((acc.payload&&acc.payload.code)||'—')+' · выдан '+fmtDate(acc.created_at)+'</p><div class="row"><button class="mini" style="color:#a02020" onclick="revokeAccessCur()">Отозвать доступ</button></div>'}
-else h+='<p class="muted">Код не выдавался или отозван.</p>';
-
-var chats=patRows.filter(function(r){return r.kind==='chat'});
-h+='<div class="subhead">Чат (последние сообщения)</div>';
-if(chats.length){chats.slice(0,10).forEach(function(r){var m=r.payload||{};h+='<div class="msg '+(m.from==='doctor'?'doctor':'patient')+'">'+escapeHtml(m.text||'')+'<br><small style="color:#999">'+(m.from==='doctor'?'Вы':'Пациент')+' · '+fmtDate(r.created_at)+'</small></div>'});h+='<div class="row"><button class="mini" onclick="gotoChat()">Открыть чат</button></div>'}
-else h+='<p class="muted">Сообщений нет.</p>';
-$('pat_body').innerHTML=h;
+    h+='<div id="pat_tabs">'+buildPatientTabs('plan')+'</div>';
+    $('pat_body').innerHTML=h;
+}
+function showPatTab(btn,tab){
+    document.querySelectorAll('.pill-row .pill').forEach(function(b){b.classList.remove('on')});
+    btn.classList.add('on');
+    $('pat_tabs').innerHTML=buildPatientTabs(tab);
+}
+function buildPatientTabs(tab){
+    var h='';
+    var teeth=patRows.filter(function(r){return r.kind==='tooth'});
+    if(tab==='plan'){
+        var pl=patRows.filter(function(r){return r.kind==='plan'&&((r.payload&&r.payload.slides&&r.payload.slides.length)||(r.payload&&r.payload.items))})[0];
+        h+='<div class="slide"><h3>Текстовый план</h3>';
+        h+='<textarea id="t_text" placeholder="1. Имплантация 36 - 45 000">'+escapeHtml((pl&&pl.payload&&pl.payload.items)||'')+'</textarea>';
+        h+='<button class="act y" onclick="sendText()">Отправить план</button><div id="t_status"></div></div>';
+        h+='<div class="slide"><h3>Визуальный план (фото с метками)</h3><div id="slides"></div><div class="row"><button class="mini" onclick="addSlide()">+ Слайд</button><button class="mini" onclick="clearSlides()">Очистить</button></div><label style="display:flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-weight:normal;"><input type="checkbox" id="v_replace" style="width:auto"> Заменить план вместо добавления</label><button class="act" onclick="sendVisual()">Отправить визуальный план</button><div id="v_status"></div></div>';
+        if(pl&&pl.payload&&pl.payload.slides&&pl.payload.slides.length){
+            h+='<h3>Загруженные слайды</h3><div class="row">'+pl.payload.slides.map(function(s,i){var src=(s&&s.src)?s.src:s;return '<div class="thumb"><img src="'+src+'"><button class="delbtn" onclick="delPlanSlide('+i+')">✕</button></div>'}).join('')+'</div>';
+        }
+        slides=[]; // сброс редактора
+    }
+    if(tab==='files'){
+        h+='<div class="slide"><h3>Загрузить фото/файл после приёма</h3>';
+        h+='<label>Подпись</label><input id="af_title" placeholder="Например, Гигиена — после">';
+        h+='<div id="after_files"></div><button class="mini" onclick="addAfterInput()">+ Файл</button>';
+        h+='<button class="act y" onclick="sendAfter()">Отправить</button><div id="af_status"></div></div>';
+        var aft=patRows.filter(function(r){return r.kind==='after'});
+        h+='<h3>Уже загружено ('+aft.length+')</h3>';
+        if(!aft.length) h+='<p class="muted">Пока нет.</p>';
+        else aft.slice(0,10).forEach(function(r){
+            var p=r.payload||{};
+            var ph=(p.photos||[]).map(function(x){
+                var src=(typeof x==='string')?x:(x.src||x.url||'');
+                var lbl=(typeof x==='object'&&x.label)?x.label:'';
+                var nm=(typeof x==='object'&&x.name)?x.name:'';
+                var isImg=(typeof x==='object'&&typeof x.isImage==='boolean')?x.isImage:/\.(jpg|jpeg|png|gif|webp|bmp|svg)(\?|$)/i.test(src);
+                if(!src) return '<div class="filechip" style="border-color:#e0b4b4;color:#a02020;">Ошибка: '+escapeHtml(nm||'файл')+'</div>';
+                if(isImg) return '<div style="text-align:center"><img src="'+src+'" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #eadfc6">'+(lbl?'<span class="pat-info">'+lbl+'</span>':'')+'</div>';
+                return '<div class="filechip"><div style="font-size:18px;">📎</div><div class="pat-info">'+escapeHtml(nm||'Файл')+'</div><a href="'+src+'" target="_blank">Открыть</a>'+(lbl?'<div class="pat-info">'+lbl+'</div>':'')+'</div>';
+            }).join('');
+            h+='<div class="slide"><b>'+escapeHtml(p.title||'После приёма')+'</b> <span class="pat-info">· '+fmtDate(r.created_at)+'</span><div class="aftthumbs">'+ph+'</div><div class="row"><button class="edbtn" onclick="editAfterTitle('+r.id+')">✎ Подпись</button><button class="delbtn" onclick="delRow('+r.id+',\'файлы\')">✕ Удалить</button></div></div>';
+        });
+        afterInputInit=false; setTimeout(function(){if(typeof addAfterInput==='function'&&$('after_files')&&!$('after_files').children.length)addAfterInput()},50);
+    }
+    if(tab==='care'){
+        var cares=patRows.filter(function(r){return r.kind==='care'});
+        h+='<div class="slide"><h3>Рекомендации по уходу</h3><textarea id="c_text" placeholder="Первые 24 часа не полоскать..."></textarea><button class="act y" onclick="sendCare()">Отправить</button><div id="c_status"></div></div>';
+        h+='<h3>История памяток ('+cares.length+')</h3>';
+        if(!cares.length) h+='<p class="muted">Пока нет.</p>';
+        else cares.forEach(function(r){h+='<div class="slide"><span class="pat-info">'+fmtDate(r.created_at)+'</span><div style="white-space:pre-wrap;margin-top:4px">'+escapeHtml((r.payload&&r.payload.text)||'')+'</div><div class="row"><button class="edbtn" onclick="editCare('+r.id+')">✎ Изменить</button><button class="delbtn" onclick="delRow('+r.id+',\'уход\')">✕ Удалить</button></div></div>'});
+    }
+    if(tab==='appt'){
+        var ds=getDoctors();
+        h+='<div class="slide"><h3>Назначить приём</h3>';
+        h+='<div class="grid2"><div><label>Дата</label><input id="ap_date" type="date"></div><div><label>Время</label><select id="ap_time">'+(curSlots||DEFAULT_SLOTS).map(function(s){return '<option value="'+escapeHtml(s)+'">'+escapeHtml(s)+'</option>'}).join('')+'</select></div></div>';
+        h+='<label>Врач</label><select id="ap_doc">'+ds.map(function(d){return '<option value="'+escapeHtml(d.name)+'">'+escapeHtml(d.name+' · '+d.spec)+'</option>'}).join('')+'</select>';
+        h+='<label>Что за приём</label><input id="ap_title" placeholder="Гигиена">';
+        h+='<button class="act y" onclick="sendAppt()">Записать пациента</button></div>';
+        var bks=patRows.filter(function(r){return r.kind==='booking'||r.kind==='appointment'});
+        h+='<h3>Записи ('+bks.length+')</h3>';
+        if(!bks.length) h+='<p class="muted">Пока нет.</p>';
+        else bks.slice(0,10).forEach(function(r){var b=r.payload||{};h+='<div class="trow"><div><b>'+(r.kind==='appointment'?'Приём':'Заявка')+': '+escapeHtml((b.date||'—')+(b.time?' '+b.time:''))+'</b> · '+escapeHtml(b.doctor||b.spec||'—')+'<br><span class="pat-info">'+escapeHtml(b.name||b.title||'')+' · '+fmtDate(r.created_at)+'</span></div><button class="delbtn" onclick="delRow('+r.id+',\'запись\')">✕</button></div>'});
+    }
+    if(tab==='teeth'){
+        var latest={},hyg=false; teeth.forEach(function(r){var p=r.payload||{};if(p.state==='hygiene'){hyg=true;return}var n=String(p.num||'');if(!n)return;if(!latest[n])latest[n]=p});
+        var sickList=[],planList=[],healedList=[]; Object.keys(latest).forEach(function(k){var st=latest[k].state||'plan';if(st==='sick')sickList.push(k);else if(st==='plan')planList.push(k);else if(st==='healed')healedList.push(k)});
+        var totalDeduction=0; Object.keys(latest).forEach(function(k){var st=latest[k].state||'plan';if(st==='sick'||st==='plan')totalDeduction+=(W[latest[k].weight||'medium']||7)});
+        var hp=100-totalDeduction; Object.keys(latest).forEach(function(k){if((latest[k].state||'')==='healed')hp+=(W[latest[k].weight||'small']||3)}); if(hyg)hp+=5; if(hp>100)hp=100; if(hp<0)hp=0;
+        h+='<div class="slide"><h3>Здоровье зубов</h3><div class="big-num">'+Math.round(hp)+'%</div>';
+        if(sickList.length) h+='<p style="font-size:13px"><b style="color:#a02020">Требуют лечения:</b> '+sickList.map(function(n){return '<span class="chip sick">'+n+'</span>'}).join('')+'</p>';
+        if(planList.length) h+='<p style="font-size:13px"><b style="color:#8d6e00">В плане:</b> '+planList.map(function(n){return '<span class="chip plan">'+n+'</span>'}).join('')+'</p>';
+        if(healedList.length) h+='<p style="font-size:13px"><b style="color:#1c6b2f">Вылечены:</b> '+healedList.map(function(n){return '<span class="chip healed">'+n+'</span>'}).join('')+'</p>';
+        h+='</div>';
+        h+='<div class="slide"><h3>Добавить запись по зубу</h3><div class="grid2"><input id="th_num" type="number" min="11" max="48" placeholder="№ зуба"><select id="th_state"><option value="healed">Вылечен</option><option value="plan">В плане</option><option value="sick">Требует лечения</option><option value="hygiene">Гигиена (+5%)</option></select></div>';
+        h+='<label>Вес вылеченной работы</label><select id="th_weight"><option value="small">Мелкая (+3%)</option><option value="medium">Средняя (+7%)</option><option value="big">Крупная (+15%)</option></select>';
+        h+='<input id="th_note" placeholder="Комментарий" style="margin-top:8px"><button class="act y" onclick="addTooth()">Сохранить</button></div>';
+        h+='<h3>История по зубам ('+teeth.length+')</h3>';
+        if(!teeth.length) h+='<p class="muted">Записей нет.</p>';
+        else teeth.slice(0,12).forEach(function(r){var p=r.payload||{};var lbl={healed:'Вылечен',plan:'В плане',sick:'Требует лечения',hygiene:'Гигиена'};h+='<div class="trow"><div><b>Зуб '+(p.num?escapeHtml(String(p.num)):'—')+'</b> · '+escapeHtml(lbl[p.state]||'')+(p.note?' · '+escapeHtml(p.note):'')+'<br><span class="pat-info">'+fmtDate(r.created_at)+'</span></div><div><button class="edbtn" onclick="editTooth('+r.id+')">✎</button> <button class="delbtn" onclick="delTooth('+r.id+')">✕</button></div></div>'});
+    }
+    if(tab==='money'){
+        var wals=patRows.filter(function(r){return r.kind==='wallet'}); var bal=0; wals.forEach(function(r){bal+=Number((r.payload||{}).delta)||0});
+        h+='<div class="slide"><h3>Бонусный счёт</h3><div class="big-num">'+fmt(bal)+' ₽</div></div>';
+        h+='<div class="slide"><h3>Операция</h3><div class="grid2"><select id="w_dir"><option value="+">Начислить</option><option value="-">Списать</option></select><input id="w_sum" type="number" placeholder="500"></div><input id="w_note" placeholder="Комментарий" style="margin-top:8px"><button class="act y" onclick="addWallet()">Провести</button></div>';
+        if(wals.length) h+='<h3>История</h3>'+wals.slice(0,5).map(function(r){var p=r.payload||{};var d=Number(p.delta)||0;return '<div class="trow"><div>'+(d>=0?'+':'−')+' '+fmt(d)+' ₽<br><span class="pat-info">'+escapeHtml(p.note||'')+' · '+fmtDate(r.created_at)+'</span></div><div><button class="edbtn" onclick="editWallet('+r.id+')">✎</button> <button class="delbtn" onclick="delWallet('+r.id+')">✕</button></div></div>'}).join('');
+    }
+    if(tab==='chat'){
+        h+='<div class="slide"><h3>Чат с пациентом</h3><div class="chatbox" id="ch_list"><p class="muted">Загружаю...</p></div><input id="ch_input" placeholder="Текст сообщения" style="margin-top:8px"><button class="act" onclick="sendChat()">Отправить</button><div id="ch_status"></div></div>';
+        refreshChat(false);
+    }
+    if(tab==='access'){
+        var acc=patRows.filter(function(r){return r.kind==='access'})[0];
+        h+='<div class="slide"><h3>Доступ</h3>';
+        if(acc) h+='<p>Код: <b>'+escapeHtml((acc.payload&&acc.payload.code)||'—')+'</b> · выдан '+fmtDate(acc.created_at)+'</p><button class="delbtn" onclick="revokeAccessCur()">Отозвать доступ</button>';
+        else h+='<p class="muted">Код не выдан.</p>';
+        h+='</div>';
+        h+='<div class="slide"><h3>Выдать новый код</h3><input id="a_name" placeholder="Имя пациента"><button class="act y" onclick="issueCodeForCurrent()">Выдать код</button><div id="a_status"></div><div id="a_code"></div></div>';
+    }
+    return h;
 }
 
-function fmt(n){n=Math.round(Math.abs(Number(n)||0));return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
-function fmtDate(s){return s?new Date(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}):''}
-function gotoChat(){pickPatient(curPat,'chat')}
-
-async function addWallet(){var dir=$('w_dir').value;var sum=Math.round(Number($('w_sum').value));var note=$('w_note').value.trim();if(!sum){alert('Введите сумму');return}var delta=dir==='-'?-sum:sum;var r=await sbInsert({kind:'wallet',phone:curPat,payload:{delta:delta,note:note||(delta>0?'Начисление':'Списание'),ts:Date.now()}});if(r.ok){$('w_sum').value='';$('w_note').value='';tgSend('Пациенту +7 '+curPat+(delta>0?' начислено ':' списано ')+fmt(sum)+' ₽'+(note?' ('+note+')':''));renderPatient()}else alert('Не удалось провести операцию: '+r.err)}
-
+/* ДЕЙСТВИЯ */
 async function sendAppt(){
     var date=$('ap_date').value, time=$('ap_time').value, title=$('ap_title').value.trim(), doc=$('ap_doc').value;
-    if(!date){alert('Укажите дату приёма');return}
+    if(!date){alert('Укажите дату');return}
     if(!doc){alert('Выберите врача');return}
     var ds=getDoctors(); var d=ds.find(function(x){return x.name===doc}); var spec=d?d.spec:'Врач';
     var busy=await sbQuery('kind=in.(booking,appointment)&limit=300&order=created_at.desc&select=*');
-    if(busy&&busy.some(function(r){var p=r.payload||{};return p.date===date&&p.time===time&&(p.doctor===doc)})){alert('Этот слот у врача уже занят!');return}
+    if(busy&&busy.some(function(r){var p=r.payload||{};return p.date===date&&p.time===time&&p.doctor===doc})){alert('Слот уже занят у врача!');return}
     var olds=patRows.filter(function(r){return r.kind==='appointment'});
     for(var i=0;i<olds.length;i++){await sbDelete(olds[i].id)}
     var r=await sbInsert({kind:'appointment',phone:curPat,payload:{date:date,time:time,title:title||'Приём',doctor:doc,spec:spec}});
-    if(r.ok){tgSend('Пациенту +7 '+curPat+' назначен приём: '+(title||'приём')+' '+date+' '+time+' ('+doc+')');renderPatient();if(document.querySelector('#s-schedule.on'))loadSchedule()}
-    else alert('Не удалось назначить приём: '+r.err);
+    if(r.ok){tgSend('Пациенту +7 '+curPat+' назначен приём: '+(title||'приём')+' '+date+' '+time+' ('+doc+')');renderPatient()}
+    else alert('Не удалось: '+r.err);
 }
-async function delAppts(){if(!confirm('Отменить приём?'))return;var olds=patRows.filter(function(r){return r.kind==='appointment'});for(var i=0;i<olds.length;i++){await sbDelete(olds[i].id)}tgSend('Приём пациента +7 '+curPat+' отменён врачом.');renderPatient()}
+async function addWallet(){var dir=$('w_dir').value;var sum=Math.round(Number($('w_sum').value));var note=$('w_note').value.trim();if(!sum){alert('Введите сумму');return}var delta=dir==='-'?-sum:sum;var r=await sbInsert({kind:'wallet',phone:curPat,payload:{delta:delta,note:note||(delta>0?'Начисление':'Списание'),ts:Date.now()}});if(r.ok){tgSend('Пациенту +7 '+curPat+(delta>0?' начислено ':' списано ')+fmt(sum)+' ₽');renderPatient()}else alert('Ошибка: '+r.err)}
+async function editWallet(id){var r=patRows.find(function(x){return x.id===id});if(!r)return;var p=r.payload||{};var ns=prompt('Новая сумма:',p.delta||0);if(ns===null)return;ns=Math.round(Number(ns));if(!ns){alert('Ненулевая сумма');return}var nn=prompt('Комментарий:',p.note||'');if(nn===null)return;await sbDelete(id);var ins=await sbInsert({kind:'wallet',phone:curPat,payload:{delta:ns,note:nn,ts:Date.now()}});if(ins.ok)renderPatient();else alert('Ошибка: '+ins.err)}
+async function delWallet(id){if(!confirm('Удалить операцию?'))return;var r=await sbDelete(id);if(r.ok)renderPatient();else alert('Ошибка: '+r.err)}
 
-async function editWallet(id){var r=patRows.find(function(x){return x.id===id});if(!r)return;var p=r.payload||{};var ns=prompt('Новая сумма (минус — списание):',p.delta||0);if(ns===null)return;ns=Math.round(Number(ns));if(isNaN(ns)||ns===0){alert('Введите ненулевую сумму');return}var nn=prompt('Комментарий:',p.note||'');if(nn===null)return;var d=await sbDelete(id);if(!d.ok){alert('Не удалось изменить: '+d.err);return}var ins=await sbInsert({kind:'wallet',phone:curPat,payload:{delta:ns,note:nn,ts:Date.now()}});if(!ins.ok){alert('Старое удалено, новое сохранить не вышло: '+ins.err);return}tgSend('Пациенту +7 '+curPat+' скорректирована бонусная операция: '+(ns>0?'+':'−')+fmt(ns)+' ₽');renderPatient()}
-async function delWallet(id){if(!confirm('Удалить операцию?'))return;var r=await sbDelete(id);if(r.ok){tgSend('Пациенту +7 '+curPat+' удалена бонусная операция.');renderPatient()}else alert('Не удалось удалить: '+r.err)}
+function editCare(id){var r=patRows.find(function(x){return x.id===id});if(!r)return;editCtx={kind:'care',id:id};var t=document.getElementById('c_text');if(t)t.value=(r.payload&&r.payload.text)||'';}
+async function sendCare(){var t=$('c_text').value.trim();if(!t){alert('Введите текст');return}if(editCtx&&editCtx.kind==='care'){await sbDelete(editCtx.id)}var r=await sbInsert({kind:'care',phone:curPat,payload:{text:t}});if(r.ok){editCtx=null;tgSend('Рекомендации по уходу для +7 '+curPat+' отправлены.');renderPatient()}else alert('Ошибка: '+r.err)}
 
-var editCtx=null;
-function editCare(id){var r=patRows.find(function(x){return x.id===id});if(!r)return;editCtx={kind:'care',id:id};setCurPhone(curPat);$('c_text').value=(r.payload&&r.payload.text)||'';document.querySelector('nav button[data-t="care"]').click();$('c_status').className='status';$('c_status').textContent='Режим правки: кнопка ниже заменит эту памятку у пациента.'}
-function editTooth(id){var r=patRows.find(function(x){return x.id===id});if(!r)return;var p=r.payload||{};editCtx={kind:'tooth',id:id};$('th_num').value=p.num||'';$('th_state').value=p.state||'plan';$('th_weight').value=p.weight||'small';$('th_note').value=p.note||'';window.scrollTo(0,document.body.scrollHeight*0.6)}
+function editTooth(id){var r=patRows.find(function(x){return x.id===id});if(!r)return;var p=r.payload||{};editCtx={kind:'tooth',id:id};$('th_num').value=p.num||'';$('th_state').value=p.state||'plan';$('th_weight').value=p.weight||'small';$('th_note').value=p.note||'';}
 async function addTooth(){
-var num=parseInt($('th_num').value,10);var st=$('th_state').value,w=$('th_weight').value,note=$('th_note').value.trim();
-if(st==='hygiene'){var rh=await sbInsert({kind:'tooth',phone:curPat,payload:{num:'',state:'hygiene',note:note||'Профессиональная гигиена',ts:Date.now()}});if(rh.ok){var wasEditH=(editCtx&&editCtx.kind==='tooth');if(wasEditH){await sbDelete(editCtx.id)}editCtx=null;$('th_num').value='';$('th_note').value='';tgSend('Пациенту +7 '+curPat+' проведена гигиена: здоровье +5%.');renderPatient()}else{editCtx=null;alert('Не удалось сохранить: '+rh.err)}return}
-if(!(num>=11&&num<=48)){alert('Введите номер зуба (11–48)');return}
-if(editCtx&&editCtx.kind==='tooth'){await sbDelete(editCtx.id)}
-var r=await sbInsert({kind:'tooth',phone:curPat,payload:{num:num,state:st,weight:(st==='healed'?w:null),note:note,ts:Date.now()}});
-if(r.ok){var wasEdit=(editCtx&&editCtx.kind==='tooth');editCtx=null;$('th_num').value='';$('th_note').value='';tgSend('Пациент +7 '+curPat+': зуб '+num+' — '+(st==='healed'?'вылечен ('+WL[w]+')':(st==='sick'?'требует лечения':'в плане'))+(wasEdit?' (правка)':''));renderPatient()}else{editCtx=null;alert('Не удалось сохранить: '+r.err)}
+    var num=parseInt($('th_num').value,10), st=$('th_state').value, w=$('th_weight').value, note=$('th_note').value.trim();
+    if(st==='hygiene'){var rh=await sbInsert({kind:'tooth',phone:curPat,payload:{num:'',state:'hygiene',note:note||'Профессиональная гигиена',ts:Date.now()}});if(rh.ok){if(editCtx&&editCtx.kind==='tooth'){await sbDelete(editCtx.id)}editCtx=null;renderPatient()}else alert('Ошибка: '+rh.err);return}
+    if(!(num>=11&&num<=48)){alert('Введите номер зуба 11–48');return}
+    if(editCtx&&editCtx.kind==='tooth'){await sbDelete(editCtx.id)}
+    var r=await sbInsert({kind:'tooth',phone:curPat,payload:{num:num,state:st,weight:(st==='healed'?w:null),note:note,ts:Date.now()}});
+    if(r.ok){editCtx=null;renderPatient()}else alert('Ошибка: '+r.err);
 }
-async function delTooth(id){if(!confirm('Удалить запись по зубу?'))return;var r=await sbDelete(id);if(r.ok)renderPatient();else alert('Не удалось удалить: '+r.err)}
-async function delSurvey(id){if(!confirm('Удалить этот отзыв?'))return;var r=await sbDelete(id);if(r.ok)renderPatient();else alert('Не удалось удалить: '+r.err)}
-async function revokeAccessCur(){if(!confirm('Отозвать доступ?'))return;var olds=patRows.filter(function(r){return r.kind==='access'});for(var i=0;i<olds.length;i++){await sbDelete(olds[i].id)}tgSend('Доступ отозван у пациента +7 '+curPat);renderPatient()}
-async function delRow(id,kind){if(!confirm('Удалить эту запись?'))return;var r=await sbDelete(id);if(r.ok){renderPatient();tgSend('Удалено ('+kind+') для пациента +7 '+curPat)}else alert('Не удалось удалить: '+r.err)}
-
-function editPlanText(){var pl=patRows.filter(function(r){return r.kind==='plan'&&(r.payload&&r.payload.items)})[0];if(!pl)return;editCtx={kind:'planitems'};setCurPhone(curPat);$('t_text').value=(pl.payload&&pl.payload.items)||'';document.querySelector('nav button[data-t="text"]').click();calcTotalText();$('t_status').className='status';$('t_status').textContent='Режим правки: кнопка ниже заменит этапы у пациента (слайды сохранятся).'}
-async function delPlanItems(){if(!confirm('Убрать этапы лечения? Слайды останутся.'))return;var cur=await loadPlanPayload(curPat);var r=await savePlanPayload(curPat,{slides:cur.slides,items:'',title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total,groups:cur.groups},cur.rows);if(r.ok){tgSend('Этапы лечения удалены у пациента +7 '+curPat);renderPatient()}else alert('Не удалось удалить: '+r.err)}
-async function delPlanSlide(idx){if(!confirm('Удалить слайд №'+(idx+1)+'?'))return;var cur=await loadPlanPayload(curPat);cur.slides.splice(idx,1);var r=await savePlanPayload(curPat,{slides:cur.slides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total,groups:cur.groups},cur.rows);if(r.ok){tgSend('Слайд удалён из плана пациента +7 '+curPat);renderPatient()}else alert('Не удалось удалить: '+r.err)}
-async function delAllSlides(){if(!confirm('Удалить ВСЕ слайды визуального плана?'))return;var cur=await loadPlanPayload(curPat);var r=await savePlanPayload(curPat,{slides:[],items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total,groups:cur.groups},cur.rows);if(r.ok){tgSend('Все слайды плана пациента +7 '+curPat+' удалены.');renderPatient()}else alert('Не удалось удалить: '+r.err)}
-
-function addAfterInput(){
-    var d=document.createElement('div');d.className='row';d.style.marginTop='8px';
-    d.innerHTML='<select style="flex:0 0 110px"><option value="До">До</option><option value="После">После</option></select>'+
-        '<input type="file" style="flex:1">'+
-        '<button class="pindel" onclick="this.parentNode.remove()">✕</button>';
-    $('after_files').appendChild(d);
+async function delTooth(id){if(!confirm('Удалить запись?'))return;var r=await sbDelete(id);if(r.ok)renderPatient()}
+async function delRow(id,kind){if(!confirm('Удалить?'))return;var r=await sbDelete(id);if(r.ok)renderPatient();else alert('Ошибка: '+r.err)}
+async function revokeAccessCur(){if(!confirm('Отозвать доступ?'))return;var olds=patRows.filter(function(r){return r.kind==='access'});for(var i=0;i<olds.length;i++){await sbDelete(olds[i].id)}renderPatient()}
+async function issueCodeForCurrent(){
+    var n=$('a_name').value.trim();
+    var olds=await sbQuery('phone=eq.'+curPat+'&kind=eq.access&select=id');
+    if(olds&&olds.length){for(var i=0;i<olds.length;i++){await sbDelete(olds[i].id)}}
+    var code=String(Math.floor(100000+Math.random()*900000));
+    var r=await sbInsert({kind:'access',phone:curPat,payload:{code:code,name:n}});
+    if(r.ok){$('a_code').innerHTML='<div class="codebox">'+code+'</div>';tgSend('Код доступа для +7 '+curPat+' ('+n+'): '+code)}
+    else alert('Ошибка: '+r.err);
 }
-addAfterInput();
+async function editAfterTitle(id){var r=patRows.find(function(x){return x.id===id});if(!r)return;var nt=prompt('Новая подпись:',(r.payload||{}).title||'');if(nt===null||!nt.trim())return;await sbDelete(id);var ins=await sbInsert({kind:'after',phone:curPat,payload:{title:nt.trim(),photos:(r.payload||{}).photos||[],ts:Date.now()}});if(ins.ok)renderPatient();else alert('Ошибка: '+ins.err)}
 
-async function uploadAnyFile(file){
-    var c=sbCfg(); if(!c.url||!c.key) return null;
-    var ext=((file.name||'file').split('.').pop()||'bin').toLowerCase();
-    var name='after-'+curPhone()+'-'+Date.now()+'-'+Math.floor(Math.random()*9999)+'.'+ext;
-    var buckets=['photos','docs','files'];
-    for(var i=0;i<buckets.length;i++){
-        try{
-            var res=await fetch(c.url+'/storage/v1/object/'+buckets[i]+'/'+name,{
-                method:'POST',
-                headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':file.type||'application/octet-stream'},
-                body:file
-            });
-            if(res.ok) return {
-                src: c.url+'/storage/v1/object/public/'+buckets[i]+'/'+name,
-                name: file.name || name,
-                type: file.type || '',
-                isImage: /^image\//i.test(file.type || '')
-            };
-        }catch(e){}
-    }
-    return null;
-}
+/* ПЛАН: текст + визуал */
+async function loadPlanPayload(p){var rows=await sbQuery('phone=eq.'+p+'&kind=eq.plan&order=created_at.desc&limit=20&select=*');var slides=[],items='',title='',desc='',total='',groups=[];(rows||[]).forEach(function(r){var pl=r.payload||{};if(!slides.length&&Array.isArray(pl.slides))slides=pl.slides;if(!items&&pl.items)items=pl.items;if(!title&&pl.title)title=pl.title;if(!desc&&pl.desc)desc=pl.desc;if(!total&&pl.total)total=pl.total;if(!groups.length&&Array.isArray(pl.groups))groups=pl.groups});return {slides:slides,items:items,title:title,desc:desc,total:total,groups:groups,rows:rows||[]}}
+async function savePlanPayload(p,payload,oldRows){for(var i=0;i<oldRows.length;i++){await sbDelete(oldRows[i].id)}return await sbInsert({kind:'plan',phone:p,payload:payload})}
+function parsePrices(text){var total=0;(text||'').split(/\r?\n/).forEach(function(line){if(!line.trim())return;var m=line.match(/(\d{1,3}(?:[ \u00A0,]\d{3})+|\d+)(?=\s*(?:₽|руб\.?|р\.?|\s*$))/gi);if(m){var num=m[m.length-1].replace(/[ ,\u00A0]/g,'');var v=parseFloat(num);if(!isNaN(v)&&v>0)total+=v}});return total}
+async function sendText(){var t=$('t_text').value.trim();if(!t){alert('Введите текст');return}var total=parsePrices(t);var cur=await loadPlanPayload(curPat);var r=await savePlanPayload(curPat,{slides:cur.slides,items:t,title:'Текстовый план',desc:cur.desc||'План лечения',total:total>0?String(total):'',groups:cur.groups},cur.rows);if(r.ok){tgSend('Текстовый план для +7 '+curPat+' отправлен.');renderPatient()}else alert('Ошибка: '+r.err)}
+async function delPlanSlide(idx){if(!confirm('Удалить слайд?'))return;var cur=await loadPlanPayload(curPat);cur.slides.splice(idx,1);var r=await savePlanPayload(curPat,{slides:cur.slides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total,groups:cur.groups},cur.rows);if(r.ok)renderPatient();else alert('Ошибка: '+r.err)}
 
-async function sendAfter(){
-    var p=curPhone(), s=$('af_status');
-    if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}
-    var title=$('af_title').value.trim();
-    if(!title){s.className='status err';s.textContent='Укажите подпись (что за приём)';return}
-    var items=[];
-    $('after_files').querySelectorAll('.row').forEach(function(row){
-        var sel=row.querySelector('select');
-        var inp=row.querySelector('input[type=file]');
-        if(inp&&inp.files[0]) items.push({file:inp.files[0], label:sel?sel.value:'После'});
-    });
-    if(!items.length){s.className='status err';s.textContent='Добавьте хотя бы один файл';return}
-    s.className='status'; s.textContent='Загружаю файлы ('+items.length+')...';
-    var photos=[];
-    for(var i=0;i<items.length;i++){
-        var up=await uploadAnyFile(items[i].file);
-        if(up) photos.push({src:up.src, label:items[i].label, name:up.name, type:up.type, isImage:up.isImage});
-        else photos.push({src:'', label:items[i].label, name:items[i].file.name, type:items[i].file.type, isImage:false, error:true});
-    }
-    var okCount = photos.filter(function(x){return x.src}).length;
-    if(!okCount){s.className='status err';s.textContent='✗ Файлы не загрузились: проверьте бакеты photos/docs/files в Supabase и политики Storage.';return}
-    var r=await sbInsert({kind:'after',phone:p,payload:{title:title,photos:photos,ts:Date.now()}});
-    if(r.ok){
-        var nDo=photos.filter(function(x){return x.label==='До'}).length;
-        var nPosle=photos.length-nDo;
-        s.textContent='✓ Отправлено: «До» — '+nDo+', «После» — '+nPosle+'. Загружено файлов: '+okCount+'.';
-        $('af_title').value=''; $('after_files').innerHTML=''; addAfterInput();
-        tgSend('Пациенту +7 '+p+' загружено после приёма «'+title+'»: «До» — '+nDo+', «После» — '+nPosle+'.');
-        if(curPat===p) renderPatient();
-    }else{s.className='status err';s.textContent='✗ Ошибка: '+r.err;}
-}
-
-function editAfterTitle(id){var r=patRows.find(function(x){return x.id===id});if(!r)return;var nt=prompt('Новая подпись:',(r.payload||{}).title||'');if(nt===null||!nt.trim())return;(async function(){var d=await sbDelete(id);if(!d.ok){alert('Не удалось изменить: '+d.err);return}var ins=await sbInsert({kind:'after',phone:curPat,payload:{title:nt.trim(),photos:(r.payload||{}).photos||[],ts:Date.now()}});if(!ins.ok){alert('Подпись заменить не вышло: '+ins.err);return}renderPatient()})()}
-
+/* ВИЗУАЛЬНЫЙ ПЛАН (редактор) */
 var slides=[];
-function addSlide(){var idx=slides.length;var d=document.createElement('div');d.className='slide';d.dataset.idx=idx;var colors=[['#e02020','Красный'],['#f2b705','Жёлтый'],['#1c6b2f','Зелёный'],['#2b6cd4','Синий'],['#111111','Чёрный'],['#ffffff','Белый']];var sw=colors.map(function(c,i){return '<span class="sw'+(i===0?' on':'')+'" style="background:'+c[0]+'" title="'+c[1]+'" onclick="setColor('+idx+',this,\''+c[0]+'\')"></span>'}).join('');d.innerHTML='<label>Фото для слайда '+(idx+1)+'</label><input type="file" accept="image/*" onchange="loadSlide(this,'+idx+')"><canvas style="display:none"></canvas><div class="row" id="tools_'+idx+'" style="margin-top:8px;display:none"><button class="mini tbtn on" onclick="setMode('+idx+',this,\'pin\')">① Метка</button><button class="mini tbtn" onclick="setMode('+idx+',this,\'arrow\')">➤ Стрелка</button><button class="mini tbtn" onclick="setMode('+idx+',this,\'brush\')">✎ Кисть</button><button class="mini tbtn" onclick="setMode('+idx+',this,\'marker\')">🖍 Маркер</button><button class="mini tbtn" onclick="setMode('+idx+',this,\'text\')">Т Текст</button><button class="mini tbtn" onclick="setMode('+idx+',this,\'move\')">✥ Перенос</button><span style="margin-left:6px">'+sw+'</span></div><div class="pinfield" id="pinfield_'+idx+'" style="display:none"><h3>Объекты и диагнозы</h3><div id="pinlist_'+idx+'"></div></div><div class="row"><button class="mini" onclick="undoSlide('+idx+')">↩ Отменить последнее</button> <button class="mini" onclick="delSlide('+idx+',this)">✕ Удалить слайд</button></div>';$('slides').appendChild(d);slides.push({img:null,h:0,strokes:[],canvas:null,mode:'pin',color:'#e02020',drag:null})}
+function addSlide(){var idx=slides.length;var d=document.createElement('div');d.className='slide';d.dataset.idx=idx;var colors=[['#e02020','Красный'],['#f2b705','Жёлтый'],['#1c6b2f','Зелёный'],['#2b6cd4','Синий'],['#111111','Чёрный'],['#ffffff','Белый']];var sw=colors.map(function(c,i){return '<span class="sw'+(i===0?' on':'')+'" style="background:'+c[0]+'" onclick="setColor('+idx+',this,\''+c[0]+'\')"></span>'}).join('');d.innerHTML='<label>Фото слайда '+(idx+1)+'</label><input type="file" accept="image/*" onchange="loadSlide(this,'+idx+')"><canvas style="display:none"></canvas><div class="row" id="tools_'+idx+'" style="margin-top:8px;display:none"><button class="mini tbtn on" onclick="setMode('+idx+',this,\'pin\')">Метка</button><button class="mini tbtn" onclick="setMode('+idx+',this,\'arrow\')">Стрелка</button><button class="mini tbtn" onclick="setMode('+idx+',this,\'brush\')">Кисть</button><button class="mini tbtn" onclick="setMode('+idx+',this,\'marker\')">Маркер</button><button class="mini tbtn" onclick="setMode('+idx+',this,\'text\')">Текст</button><button class="mini tbtn" onclick="setMode('+idx+',this,\'move\')">Перенос</button><span style="margin-left:6px">'+sw+'</span></div><div class="pinfield" id="pinfield_'+idx+'" style="display:none"><div id="pinlist_'+idx+'"></div></div><div class="row"><button class="mini" onclick="undoSlide('+idx+')">↩ Отменить</button><button class="mini" onclick="delSlide('+idx+',this)">✕ Удалить</button></div>';$('slides').appendChild(d);slides.push({img:null,h:0,strokes:[],canvas:null,mode:'pin',color:'#e02020',drag:null})}
 function clearSlides(){slides=[];$('slides').innerHTML=''}
 function delSlide(i,btn){slides[i]=null;btn.closest('.slide').remove()}
 function loadSlide(inp,i){var f=inp.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(e){var img=new Image();img.onload=function(){var cv=inp.closest('.slide').querySelector('canvas');var max=1200,k=Math.min(1,max/img.width);cv.width=Math.round(img.width*k);cv.style.display='block';document.getElementById('tools_'+i).style.display='flex';slides[i]={img:img,h:Math.round(img.height*k),strokes:[],canvas:cv,mode:'pin',color:'#e02020',drag:null};redraw(cv,slides[i]);bindDraw(cv,i)};img.src=e.target.result};rd.readAsDataURL(f)}
@@ -485,78 +461,89 @@ function hitStroke(s,x,y){var best=null,bestD=34;s.strokes.forEach(function(st){
 function nextN(s){var max=0;s.strokes.forEach(function(z){if(z.n&&z.n>max)max=z.n});return max+1}
 function bindDraw(cv,i){var start=null,moving=null;cv.onpointerdown=function(e){if(cv.setPointerCapture)try{cv.setPointerCapture(e.pointerId)}catch(x){}start=pos(e,cv);moving=null;var s=slides[i];if(!s)return;if(s.mode==='move'){var hit=hitStroke(s,start.x,start.y);if(hit){s.drag={item:hit,snap:JSON.parse(JSON.stringify(hit)),sx:start.x,sy:start.y};redraw(cv,s)}}};cv.onpointermove=function(e){var s=slides[i];if(!s)return;var p=pos(e,cv);if(s.mode==='move'&&s.drag){var dx=p.x-s.drag.sx,dy=p.y-s.drag.sy,it=s.drag.item,sn=s.drag.snap;if(it.t==='pin'){it.x=sn.x+dx;it.y=sn.y+dy}else if(it.t==='arrow'){it.x1=sn.x1+dx;it.y1=sn.y1+dy;it.x2=sn.x2+dx;it.y2=sn.y2+dy}else if(it.t==='brush'||it.t==='marker'){for(var k=0;k<sn.pts.length;k+=2){it.pts[k]=sn.pts[k]+dx;it.pts[k+1]=sn.pts[k+1]+dy}}else if(it.t==='text'){it.x=sn.x+dx;it.y=sn.y+dy}redraw(cv,s);return}if(!start)return;if(s.mode==='arrow'){s.preview={t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y};redraw(cv,s)}else if(s.mode==='brush'||s.mode==='marker'){if(!moving)moving=[start.x,start.y];moving.push(p.x,p.y);s.preview={t:s.mode,c:s.color,pts:moving};redraw(cv,s)}};cv.onpointerup=function(e){var s=slides[i];if(s&&s.drag){renderItemFields(i);s.drag=null;redraw(cv,s);start=null;moving=null;return}if(!start)return;var p=pos(e,cv);if(s){if(p.y>s.h+2){start=null;moving=null;return}if(s.mode==='pin'){var n=nextN(s);s.strokes.push({t:'pin',c:s.color,x:p.x,y:Math.min(p.y,s.h),txt:'',n:n});renderItemFields(i)}else if(s.mode==='arrow'){if(Math.hypot(p.x-start.x,p.y-start.y)>8){var n2=nextN(s);s.strokes.push({t:'arrow',c:s.color,x1:start.x,y1:start.y,x2:p.x,y2:p.y,txt:'',n:n2});renderItemFields(i)}}else if(s.mode==='brush'||s.mode==='marker'){if(moving&&moving.length>=4){var n3=nextN(s);s.strokes.push({t:s.mode,c:s.color,pts:moving,txt:'',n:n3});renderItemFields(i)}}else if(s.mode==='text'){var txt2=prompt('Текст на фото:');var n4=nextN(s);s.strokes.push({t:'text',c:s.color,x:p.x,y:Math.min(p.y,s.h),txt:txt2||'',n:n4});renderItemFields(i)}s.preview=null;redraw(cv,s)}start=null;moving=null}}
 function itemsSorted(s){return s.strokes.slice().sort(function(a,b){return (a.n||0)-(b.n||0)})}
-function renderItemFields(i){var s=slides[i];if(!s)return;var list=document.getElementById('pinlist_'+i);if(!list)return;var items=itemsSorted(s);if(!items.length){document.getElementById('pinfield_'+i).style.display='none';list.innerHTML='';return}document.getElementById('pinfield_'+i).style.display='block';var tname={pin:'метка',arrow:'стрелка',brush:'кисть',marker:'маркер',text:'текст'};var all=diagsAll();var h='';items.forEach(function(it){var txt=it.txt||'';var isPreset=all.indexOf(txt)>=0;var isCustom=txt&&!isPreset;var sel='<select id="pin_sel_'+i+'_'+it.n+'" onchange="setPinDiag('+i+','+it.n+',this.value)"><option value="">— выберите диагноз —</option>';all.forEach(function(dd){sel+='<option value="'+dd+'"'+(txt===dd?' selected':'')+'>'+dd+'</option>'});sel+='<option value="__custom__"'+(isCustom?' selected':'')+'>Свой диагноз…</option></select>';var inp='<input id="pin_custom_'+i+'_'+it.n+'" value="'+String(txt).replace(/"/g,'&quot;')+'" placeholder="Впишите свой диагноз" style="display:'+(isCustom?'block':'none')+'" oninput="setPinText('+i+','+it.n+',this.value)">';var rem='<button class="pindel" style="color:#1c6b2f;display:'+(isCustom?'inline-block':'none')+'" id="pin_rem_'+i+'_'+it.n+'" onclick="rememberDiag('+i+','+it.n+')">✚</button>';h+='<div class="pinrow"><span class="pinnum" style="background:'+it.c+'">'+it.n+'</span><span class="pat-info" style="width:56px;flex-shrink:0">'+tname[it.t]+'</span>'+sel+inp+rem+'<button class="pindel" onclick="delPin('+i+','+it.n+')">✕</button></div>'});list.innerHTML=h}
-function setPinDiag(i,n,val){var s=slides[i];if(!s)return;var inp=document.getElementById('pin_custom_'+i+'_'+n);var rem=document.getElementById('pin_rem_'+i+'_'+n);if(val==='__custom__'){if(inp){inp.style.display='block';inp.focus()}if(rem)rem.style.display='inline-block';s.strokes.forEach(function(z){if(z.n===n)z.txt=inp?inp.value.trim():''})}else{if(inp)inp.style.display='none';if(rem)rem.style.display='none';s.strokes.forEach(function(z){if(z.n===n)z.txt=val})}redraw(s.canvas,s)}
+function renderItemFields(i){var s=slides[i];if(!s)return;var list=document.getElementById('pinlist_'+i);if(!list)return;var items=itemsSorted(s);if(!items.length){document.getElementById('pinfield_'+i).style.display='none';list.innerHTML='';return}document.getElementById('pinfield_'+i).style.display='block';var tname={pin:'метка',arrow:'стрелка',brush:'кисть',marker:'маркер',text:'текст'};var all=diagsAll();var h='';items.forEach(function(it){var txt=it.txt||'';var isPreset=all.indexOf(txt)>=0;var isCustom=txt&&!isPreset;var sel='<select id="pin_sel_'+i+'_'+it.n+'" onchange="setPinDiag('+i+','+it.n+',this.value)"><option value="">— диагноз —</option>';all.forEach(function(dd){sel+='<option value="'+dd+'"'+(txt===dd?' selected':'')+'>'+dd+'</option>'});sel+='<option value="__custom__"'+(isCustom?' selected':'')+'>Свой диагноз…</option></select>';var inp='<input id="pin_custom_'+i+'_'+it.n+'" value="'+String(txt).replace(/"/g,'&quot;')+'" placeholder="Свой диагноз" style="display:'+(isCustom?'block':'none')+'" oninput="setPinText('+i+','+it.n+',this.value)">';h+='<div class="pinrow"><span class="pinnum" style="background:'+it.c+'">'+it.n+'</span><span class="pat-info" style="width:50px">'+tname[it.t]+'</span>'+sel+inp+'<button class="pindel" onclick="delPin('+i+','+it.n+')">✕</button></div>'});list.innerHTML=h}
+function setPinDiag(i,n,val){var s=slides[i];if(!s)return;var inp=document.getElementById('pin_custom_'+i+'_'+n);if(val==='__custom__'){if(inp){inp.style.display='block';inp.focus();s.strokes.forEach(function(z){if(z.n===n)z.txt=inp.value.trim()})}}else{if(inp)inp.style.display='none';s.strokes.forEach(function(z){if(z.n===n)z.txt=val})}redraw(s.canvas,s)}
 function setPinText(i,n,val){var s=slides[i];if(!s)return;s.strokes.forEach(function(z){if(z.n===n)z.txt=val});redraw(s.canvas,s)}
-function rememberDiag(i,n){var s=slides[i];if(!s)return;var it=null;s.strokes.forEach(function(z){if(z.n===n)it=z});var d=(it&&it.txt||'').trim();if(!d){alert('Сначала впишите свой диагноз в поле ввода');return}diagRemember(d);renderItemFields(i);var sel=document.getElementById('pin_sel_'+i+'_'+n);if(sel)sel.value=d}
 function delPin(i,n){var s=slides[i];if(!s)return;s.strokes=s.strokes.filter(function(z){return z.n!==n});renderItemFields(i);redraw(s.canvas,s)}
 function setMode(i,btn,m){var s=slides[i];if(!s)return;s.mode=m;s.preview=null;s.drag=null;var row=document.getElementById('tools_'+i);if(row){row.querySelectorAll('.tbtn').forEach(function(b){b.classList.remove('on')});btn.classList.add('on')}if(s.canvas&&s.img)redraw(s.canvas,s)}
 function setColor(i,btn,c){var s=slides[i];if(!s)return;s.color=c;var row=document.getElementById('tools_'+i);if(row){row.querySelectorAll('.sw').forEach(function(b){b.classList.remove('on')});btn.classList.add('on')}}
 function pos(e,cv){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
 function drawArrow(ctx,x1,y1,x2,y2,c){var ang=Math.atan2(y2-y1,x2-x1),hd=16;var col=c||'#e02020';ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-hd*Math.cos(ang-0.45),y2-hd*Math.sin(ang-0.45));ctx.lineTo(x2-hd*Math.cos(ang+0.45),y2-hd*Math.sin(ang+0.45));ctx.closePath();ctx.fill()}
-function drawPin(ctx,s,w,h){var r=16;var p=pinPos(s,w,h);ctx.strokeStyle=s.c;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.fillStyle=s.c;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 18px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.n,p.x,p.y);ctx.textAlign='left'}
+function drawPin(ctx,s,w,h){var r=16;var p=pinPos(s,w,h);ctx.strokeStyle=s.c;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.fillStyle=s.c;ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 18px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s.n,p.x,p.y);ctx.textAlign='left'}
 function drawNumBadge(ctx,st){var cv=ctx.canvas;var a=itemAnchor(st,cv.width,sl_h0);var r=18;var x=Math.max(r+4,Math.min(a.x,cv.width-r-4));var y=Math.max(r+4,Math.min(a.y,sl_h0-r-4));ctx.fillStyle=st.c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 20px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(st.n,x,y);ctx.textAlign='left'}
 var sl_h0=0;
-function drawStroke(ctx,s){if(!s)return;if(s.t==='arrow'){drawArrow(ctx,s.x1,s.y1,s.x2,s.y2,s.c);return}if(s.t==='brush'){ctx.strokeStyle=s.c||'#e02020';ctx.lineWidth=5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();for(var k=0;k<s.pts.length;k+=2){if(k===0)ctx.moveTo(s.pts[0],s.pts[1]);else ctx.lineTo(s.pts[k],s.pts[k+1])}ctx.stroke();return}if(s.t==='marker'){ctx.save();ctx.globalAlpha=0.35;ctx.strokeStyle=s.c||'#f2b705';ctx.lineWidth=26;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();for(var m=0;m<s.pts.length;m+=2){if(m===0)ctx.moveTo(s.pts[0],s.pts[1]);else ctx.lineTo(s.pts[m],s.pts[m+1])}ctx.stroke();ctx.restore();return}if(s.t==='text'){ctx.fillStyle=s.c||'#e02020';ctx.font='bold 36px "Times New Roman", serif';ctx.textBaseline='middle';ctx.fillText(s.txt||'',s.x,s.y)}}
-function redraw(cv,sl){sl_h0=sl.h;var items=itemsSorted(sl);var legendH=items.length?items.length*130+24:0;var newH=sl.h+legendH;if(cv.height!==newH)cv.height=newH;var ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(sl.img,0,0,cv.width,sl.h);sl.strokes.forEach(function(s){if(s.t==='pin'){drawPin(ctx,s,cv.width,sl.h)}else{drawStroke(ctx,s);drawNumBadge(ctx,s)}});if(sl.preview&&sl.preview.t!=='pin')drawStroke(ctx,sl.preview);if(sl.drag)drawStroke(ctx,sl.drag.item);if(items.length){ctx.fillStyle='#fff';ctx.fillRect(0,sl.h,cv.width,legendH);ctx.strokeStyle='#eadfc6';ctx.beginPath();ctx.moveTo(0,sl.h+0.5);ctx.lineTo(cv.width,sl.h+0.5);ctx.stroke();items.forEach(function(p,i){var yy=sl.h+16+i*130;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(48,yy+50,38,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 44px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.n,48,yy+51);ctx.fillStyle='#1a1a1a';ctx.font='62px "Times New Roman", serif';ctx.textAlign='left';var t=p.txt||'(без диагноза)';if(t.length>18)t=t.slice(0,18)+'…';ctx.fillText(t,104,yy+54)})}}
+function drawStroke(ctx,s){if(!s)return;if(s.t==='arrow'){drawArrow(ctx,s.x1,s.y1,s.x2,s.y2,s.c);return}if(s.t==='brush'){ctx.strokeStyle=s.c||'#e02020';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();for(var k=0;k<s.pts.length;k+=2){if(k===0)ctx.moveTo(s.pts[0],s.pts[1]);else ctx.lineTo(s.pts[k],s.pts[k+1])}ctx.stroke();return}if(s.t==='marker'){ctx.save();ctx.globalAlpha=0.35;ctx.strokeStyle=s.c||'#f2b705';ctx.lineWidth=26;ctx.lineCap='round';ctx.beginPath();for(var m=0;m<s.pts.length;m+=2){if(m===0)ctx.moveTo(s.pts[0],s.pts[1]);else ctx.lineTo(s.pts[m],s.pts[m+1])}ctx.stroke();ctx.restore();return}if(s.t==='text'){ctx.fillStyle=s.c||'#e02020';ctx.font='bold 36px "Times New Roman", serif';ctx.textBaseline='middle';ctx.fillText(s.txt||'',s.x,s.y)}}
+function redraw(cv,sl){sl_h0=sl.h;var items=itemsSorted(sl);var legendH=items.length?items.length*130+24:0;var newH=sl.h+legendH;if(cv.height!==newH)cv.height=newH;var ctx=cv.getContext('2d');ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(sl.img,0,0,cv.width,sl.h);sl.strokes.forEach(function(s){if(s.t==='pin'){drawPin(ctx,s,cv.width,sl.h)}else{drawStroke(ctx,s);drawNumBadge(ctx,s)}});if(sl.preview&&sl.preview.t!=='pin')drawStroke(ctx,sl.preview);if(sl.drag)drawStroke(ctx,sl.drag.item);if(items.length){ctx.fillStyle='#fff';ctx.fillRect(0,sl.h,cv.width,legendH);items.forEach(function(p,i){var yy=sl.h+16+i*130;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(48,yy+50,38,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 44px "Times New Roman", serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.n,48,yy+51);ctx.fillStyle='#1a1a1a';ctx.font='62px "Times New Roman", serif';ctx.textAlign='left';ctx.fillText((p.txt||'(без диагноза)').slice(0,18),104,yy+54)})}}
 function undoSlide(i){var s=slides[i];if(!s||!s.strokes.length)return;s.strokes.pop();renderItemFields(i);redraw(s.canvas,s)}
 async function uploadPhoto(dataUrl,name){var c=sbCfg();if(!c.url||!c.key)return null;try{var blob=await (await fetch(dataUrl)).blob();var res=await fetch(c.url+'/storage/v1/object/photos/'+name,{method:'POST',headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'image/jpeg'},body:blob});if(res.ok)return c.url+'/storage/v1/object/public/photos/'+name}catch(e){}return null}
-async function sendVisual(){var p=curPhone(),s=$('v_status');if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}var active=slides.filter(Boolean).filter(function(x){return x.img});if(!active.length){s.className='status err';s.textContent='Добавьте хотя бы один слайд с фото';return}s.className='status';s.textContent='Отправляю...';var fresh=[];for(var i=0;i<active.length;i++){var data=active[i].canvas.toDataURL('image/jpeg',0.75);var up=await uploadPhoto(data,'plan-'+p+'-'+Date.now()+'-'+i+'.jpg');fresh.push({src:up||data})}var cur=await loadPlanPayload(p);var finalSlides=$('v_replace').checked?fresh:cur.slides.concat(fresh);var r=await savePlanPayload(p,{slides:finalSlides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total,groups:cur.groups},cur.rows);if(r.ok){s.textContent='✓ План отправлен ('+fresh.length+' новых, всего '+finalSlides.length+' слайдов).';clearSlides();tgSend('Визуальный план для +7 '+p+(($('v_replace').checked)?' заменён':' дополнен')+' ('+finalSlides.length+' слайдов).')}else{s.className='status err';s.textContent='✗ Ошибка отправки: '+r.err}}
-async function sendText(){var p=curPhone(),t=$('t_text').value.trim(),s=$('t_status');if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}if(!t){s.className='status err';s.textContent='Введите текст плана';return}var wasEdit=(editCtx&&editCtx.kind==='planitems');var total=parsePrices(t);var cur=await loadPlanPayload(p);var r=await savePlanPayload(p,{slides:cur.slides,items:t,title:'Текстовый план',desc:cur.desc||'План лечения',total:total>0?String(total):'',groups:cur.groups},cur.rows);if(r.ok){editCtx=null;s.className='status';s.textContent=wasEdit?'✓ Этапы обновлены (слайды сохранены).':'✓ Отправлено. У пациента появится в разделе «План» через несколько секунд.';$('t_text').value='';calcTotalText();tgSend('Текстовый план для +7 '+p+(wasEdit?' обновлён':' отправлен')+' в приложение пациента'+(total>0?' (итого '+fmt(total)+' ₽)':'')+'.')}else{editCtx=null;s.className='status err';s.textContent='✗ Ошибка: '+r.err}}
-async function sendCare(){var p=curPhone(),t=$('c_text').value.trim(),s=$('c_status');if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}if(!t){s.className='status err';s.textContent='Введите текст рекомендаций';return}var wasEdit=(editCtx&&editCtx.kind==='care');if(wasEdit){await sbDelete(editCtx.id)}var r=await sbInsert({kind:'care',phone:p,payload:{text:t}});if(r.ok){editCtx=null;s.className='status';s.textContent=wasEdit?'✓ Памятка обновлена.':'✓ Отправлено.';$('c_text').value='';tgSend('Рекомендации по уходу для +7 '+p+(wasEdit?' обновлены':' отправлены')+' в приложение пациента.')}else{editCtx=null;s.className='status err';s.textContent='✗ Ошибка: '+r.err}}
+async function sendVisual(){var s=$('v_status');var active=slides.filter(Boolean).filter(function(x){return x.img});if(!active.length){s.className='status err';s.textContent='Добавьте хотя бы один слайд с фото';return}s.className='status';s.textContent='Отправляю...';var fresh=[];for(var i=0;i<active.length;i++){var data=active[i].canvas.toDataURL('image/jpeg',0.75);var up=await uploadPhoto(data,'plan-'+curPat+'-'+Date.now()+'-'+i+'.jpg');fresh.push({src:up||data})}var cur=await loadPlanPayload(curPat);var finalSlides=$('v_replace').checked?fresh:cur.slides.concat(fresh);var r=await savePlanPayload(curPat,{slides:finalSlides,items:cur.items,title:cur.title||'План лечения',desc:cur.desc||'План лечения',total:cur.total,groups:cur.groups},cur.rows);if(r.ok){s.className='status';s.textContent='✓ Отправлено ('+fresh.length+' новых, всего '+finalSlides.length+').';clearSlides();tgSend('Визуальный план для +7 '+curPat+' отправлен.')}else{s.className='status err';s.textContent='✗ Ошибка: '+r.err}}
+
+/* ФАЙЛЫ ПОСЛЕ ПРИЁМА */
+var afterInputInit=false;
+function addAfterInput(){
+    var box=$('after_files'); if(!box) return;
+    var d=document.createElement('div');d.className='row';d.style.marginTop='8px';
+    d.innerHTML='<select style="flex:0 0 100px"><option value="До">До</option><option value="После">После</option></select><input type="file" style="flex:1"><button class="pindel" onclick="this.parentNode.remove()">✕</button>';
+    box.appendChild(d);
+}
+async function uploadAnyFile(file){
+    var c=sbCfg(); if(!c.url||!c.key) return null;
+    var ext=((file.name||'file').split('.').pop()||'bin').toLowerCase();
+    var name='after-'+curPat+'-'+Date.now()+'-'+Math.floor(Math.random()*9999)+'.'+ext;
+    var buckets=['photos','docs','files'];
+    for(var i=0;i<buckets.length;i++){
+        try{
+            var res=await fetch(c.url+'/storage/v1/object/'+buckets[i]+'/'+name,{method:'POST',headers:{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':file.type||'application/octet-stream'},body:file});
+            if(res.ok) return {src:c.url+'/storage/v1/object/public/'+buckets[i]+'/'+name,name:file.name||name,type:file.type||'',isImage:/^image\//i.test(file.type||'')};
+        }catch(e){}
+    }
+    return null;
+}
+async function sendAfter(){
+    var s=$('af_status'); if(!s) return;
+    var title=$('af_title').value.trim();
+    if(!title){s.className='status err';s.textContent='Укажите подпись';return}
+    var items=[];
+    $('after_files').querySelectorAll('.row').forEach(function(row){
+        var sel=row.querySelector('select'), inp=row.querySelector('input[type=file]');
+        if(inp&&inp.files[0]) items.push({file:inp.files[0],label:sel?sel.value:'После'});
+    });
+    if(!items.length){s.className='status err';s.textContent='Добавьте файл';return}
+    s.className='status'; s.textContent='Загружаю ('+items.length+')...';
+    var photos=[];
+    for(var i=0;i<items.length;i++){
+        var up=await uploadAnyFile(items[i].file);
+        if(up) photos.push({src:up.src,label:items[i].label,name:up.name,type:up.type,isImage:up.isImage});
+        else photos.push({src:'',label:items[i].label,name:items[i].file.name,type:items[i].file.type,isImage:false,error:true});
+    }
+    var okCount=photos.filter(function(x){return x.src}).length;
+    if(!okCount){s.className='status err';s.textContent='✗ Не загрузилось: проверьте бакеты photos/docs/files.';return}
+    var r=await sbInsert({kind:'after',phone:curPat,payload:{title:title,photos:photos,ts:Date.now()}});
+    if(r.ok){s.textContent='✓ Отправлено ('+okCount+').';tgSend('Пациенту +7 '+curPat+' загружены файлы после приёма «'+title+'».');renderPatient()}
+    else{s.className='status err';s.textContent='✗ Ошибка: '+r.err}
+}
 
 /* РАСПИСАНИЕ */
-function initSchedule(){
-    fillSchedDoctors();
-    if(!$('sched_date').value){var t=new Date();$('sched_date').value=t.toISOString().slice(0,10);}
-    loadSchedule();
-}
-async function loadSchedule(){
-    var date=$('sched_date').value; var doc=$('sched_doctor').value;
-    if(!date)return;
-    var grid=$('sched_grid');
-    grid.innerHTML='<p class="muted">Загружаю...</p>';
-    var rows=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=400&select=*');
-    if(!rows){grid.innerHTML='<p class="muted">Нет связи с базой.</p>';return}
-    var busy={};
-    rows.forEach(function(r){var p=r.payload||{};if(p.date===date&&p.time&&(p.doctor===doc)){busy[p.time]=p;}});
-    rows.forEach(function(r){var p=r.payload||{};if(p.date===date&&p.time&&!p.doctor){busy[p.time]=busy[p.time]||p;}});
-    var h='<div class="sched-grid"><div class="sched-head">Время</div><div class="sched-head" style="grid-column:span 4;">'+escapeHtml(doc||'—')+'</div></div>';
-    SLOTS.forEach(function(slot){
-        var p=busy[slot];
-        h+='<div class="sched-time">'+slot+'</div>';
-        if(p) h+='<div class="sched-cell busy" style="grid-column:span 4;"><b>'+escapeHtml(p.name||p.title||'Пациент')+'</b><span class="sched-sub">'+escapeHtml(p.phone||'')+'</span></div>';
-        else h+='<div class="sched-cell free" style="grid-column:span 4;" onclick="bookFromSchedule(\''+slot+'\')"><span class="sched-sub">Свободно — нажмите, чтобы записать</span></div>';
-    });
-    grid.innerHTML=h;
-}
-async function bookFromSchedule(slot){
-    var date=$('sched_date').value, doc=$('sched_doctor').value;
-    var phone=prompt('Телефон пациента (10 цифр):', curPhone());
-    if(phone===null)return;
-    phone=digits(phone);
-    if(phone.length!==10){alert('Введите телефон: 10 цифр');return}
-    var name=prompt('Имя пациента:', ''); if(name===null)return;
-    var title=prompt('Что за приём:', 'Приём'); if(title===null)return;
-    var ds=getDoctors(); var d=ds.find(function(x){return x.name===doc}); var spec=d?d.spec:'Врач';
-    var busy=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=400&select=*');
-    if(busy&&busy.some(function(r){var p=r.payload||{};return p.date===date&&p.time===slot&&p.doctor===doc})){alert('Этот слот уже занят!');return}
-    var r=await sbInsert({kind:'appointment',phone:phone,payload:{date:date,time:slot,title:title,doctor:doc,spec:spec,name:name}});
-    if(r.ok){tgSend('Пациенту +7 '+phone+' назначен приём: '+title+' '+date+' '+slot+' ('+doc+')');loadSchedule();if(document.querySelector('#s-patients.on'))loadPatients()}
-    else alert('Не удалось записать: '+r.err);
-}
+function normSlot(s){return String(s||'').replace(/[-–—]/g,' — ').replace(/\s+/g,' ').trim()}
+function parseSlotsInput(txt){return String(txt||'').split(/[\n,;]+/).map(function(x){return x.trim()}).filter(Boolean).map(normSlot)}
+async function loadScheduleSlotsFromDb(){var rows=await sbQuery('kind=eq.schedule&order=created_at.desc&limit=1&select=*');var row=rows&&rows[0];if(row&&row.payload&&Array.isArray(row.payload.slots)&&row.payload.slots.length){curSlots=row.payload.slots.map(normSlot)}else{var cached=null;try{cached=JSON.parse(localStorage.getItem('trent_slots')||'null')}catch(e){}curSlots=(Array.isArray(cached)&&cached.length)?cached.map(normSlot):DEFAULT_SLOTS.slice()}return curSlots}
+async function saveScheduleSlots(){var slots=parseSlotsInput($('sched_slots_input').value);if(!slots.length){alert('Введите хотя бы один слот');return}curSlots=slots;localStorage.setItem('trent_slots',JSON.stringify(slots));var olds=await sbQuery('kind=eq.schedule&select=id');if(olds&&olds.length){for(var i=0;i<olds.length;i++){await sbDelete(olds[i].id)}}var r=await sbInsert({kind:'schedule',phone:'clinic',payload:{slots:slots,ts:Date.now()}});var s=$('sched_status');s.style.display='block';if(r.ok){s.className='status';s.textContent='✓ Слоты сохранены: '+slots.length+' шт.'}else{s.className='status err';s.textContent='✗ Не сохранилось в базу (локально ок): '+r.err}loadSchedule()}
+async function initSchedule(){fillSchedDoctors();if(!$('sched_date').value){var t=new Date();$('sched_date').value=t.toISOString().slice(0,10)}await loadScheduleSlotsFromDb();$('sched_slots_input').value=curSlots.join('\n');loadSchedule()}
+async function loadSchedule(){var date=$('sched_date').value,doc=$('sched_doctor').value;if(!date)return;var grid=$('sched_grid');grid.innerHTML='<p class="muted">Загружаю...</p>';if(!curSlots){await loadScheduleSlotsFromDb();$('sched_slots_input').value=curSlots.join('\n')}var rows=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=400&select=*');if(!rows){grid.innerHTML='<p class="muted">Нет связи.</p>';return}var busy={};rows.forEach(function(r){var p=r.payload||{};if(p.date===date&&p.time&&(p.doctor===doc||(!p.doctor&&r.kind==='booking'))){busy[p.time]=p}});var h='<div class="sched-grid"><div class="sched-head">Время</div><div class="sched-head" style="grid-column:span 4;">'+escapeHtml(doc||'—')+'</div></div>';curSlots.forEach(function(slot){var p=busy[slot];h+='<div class="sched-time">'+escapeHtml(slot)+'</div>';if(p)h+='<div class="sched-cell busy" style="grid-column:span 4;"><b>'+escapeHtml(p.name||p.title||'Пациент')+'</b><span class="sched-sub">'+escapeHtml(p.phone||'')+'</span></div>';else h+='<div class="sched-cell free" style="grid-column:span 4;" onclick="bookFromSchedule(\''+slot+'\')"><span class="sched-sub">Свободно — нажмите, чтобы записать</span></div>'});grid.innerHTML=h}
+async function bookFromSchedule(slot){var date=$('sched_date').value,doc=$('sched_doctor').value;var phone=prompt('Телефон пациента (10 цифр):','');if(phone===null)return;phone=digits(phone);if(phone.length!==10){alert('Введите телефон: 10 цифр');return}var name=prompt('Имя пациента:','');if(name===null)return;var title=prompt('Что за приём:','Приём');if(title===null)return;var ds=getDoctors();var d=ds.find(function(x){return x.name===doc});var spec=d?d.spec:'Врач';var busy=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=400&select=*');if(busy&&busy.some(function(r){var p=r.payload||{};return p.date===date&&p.time===slot&&p.doctor===doc})){alert('Слот уже занят!');return}var r=await sbInsert({kind:'appointment',phone:phone,payload:{date:date,time:slot,title:title,doctor:doc,spec:spec,name:name}});if(r.ok){tgSend('Пациенту +7 '+phone+' назначен приём: '+title+' '+date+' '+slot+' ('+doc+')');loadSchedule()}else alert('Ошибка: '+r.err)}
 
+/* ЧАТ */
 var chatPressTimer=null,chatPressedEl=null;
 function msgPressStart(id,el,from){chatPressedEl=el;el.classList.add('pressed');chatPressTimer=setTimeout(function(){msgPressCancel();delChatMsg(id)},600);el._tapT=setTimeout(function(){if(chatPressedEl===el){msgPressCancel();if(from==='doctor')editChatMsg(id)}},700)}
 function msgPressCancel(){if(chatPressTimer){clearTimeout(chatPressTimer);chatPressTimer=null}if(chatPressedEl){chatPressedEl.classList.remove('pressed');chatPressedEl=null}}
-async function editChatMsg(id){var p=curPhone();if(!p){alert('Сначала выберите пациента');return}var rows=await sbQuery('id=eq.'+id+'&select=*');if(!rows||!rows.length)return;var old=(rows[0].payload||{}).text||'';var nt=prompt('Новое сообщение:',old);if(nt===null||!nt.trim())return;var d=await sbDelete(id);if(!d.ok){alert('Не удалось изменить: '+d.err);return}var ins=await sbInsert({kind:'chat',phone:p,payload:{from:'doctor',text:nt.trim(),ts:Date.now()}});if(!ins.ok){alert('Сообщение удалено, новое сохранить не вышло: '+ins.err);return}tgSend('Сообщение в чате с +7 '+p+' отредактировано врачом.');refreshChat(false)}
-async function delChatMsg(id){if(!confirm('Удалить это сообщение?'))return;var r=await sbDelete(id);if(r.ok){tgSend('Сообщение удалено из чата с пациентом +7 '+curPhone());refreshChat(false)}else alert('Не удалось удалить: '+r.err)}
-async function refreshChat(manual){var p=curPhone();if(!p){if(manual)$('ch_list').innerHTML='<p class="muted">Сначала выберите пациента в полосе сверху</p>';return}var rows=await sbQuery('phone=eq.'+p+'&kind=eq.chat&order=created_at.asc&limit=100');if(!rows){if(manual)$('ch_list').innerHTML='<p class="muted">Нет связи с базой</p>';return}if(!rows.length){$('ch_list').innerHTML='<p class="muted">Сообщений нет</p>';return}var h='';rows.forEach(function(r){var m=r.payload||{};h+='<div class="msg '+(m.from==='doctor'?'doctor':'patient')+'" onpointerdown="msgPressStart('+r.id+',this,\''+(m.from||'')+'\')" onpointerup="msgPressCancel()" onpointerleave="msgPressCancel()" onpointercancel="msgPressCancel()">'+escapeHtml(m.text||'')+'<br><small style="color:#999">'+(m.from==='doctor'?'Вы · тап — правка':'Пациент')+' · '+new Date(r.created_at).toLocaleString('ru-RU')+'</small></div>'});$('ch_list').innerHTML=h;$('ch_list').scrollTop=$('ch_list').scrollHeight}
-function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
-async function sendChat(){var p=curPhone(),t=$('ch_input').value.trim(),s=$('ch_status');if(!p){s.className='status err';s.textContent='Сначала выберите пациента в полосе сверху';return}if(!t){s.className='status err';s.textContent='Введите сообщение';return}var r=await sbInsert({kind:'chat',phone:p,payload:{from:'doctor',text:t,ts:Date.now()}});if(r.ok){$('ch_input').value='';s.className='status';s.textContent='✓ Отправлено';refreshChat(false)}else{s.className='status err';s.textContent='✗ Ошибка: '+r.err}}
-setInterval(function(){if(document.querySelector('#s-chat.on'))refreshChat(false)},8000);
+async function editChatMsg(id){var p=curPat;if(!p)return;var rows=await sbQuery('id=eq.'+id+'&select=*');if(!rows||!rows.length)return;var old=(rows[0].payload||{}).text||'';var nt=prompt('Новое сообщение:',old);if(nt===null||!nt.trim())return;await sbDelete(id);var ins=await sbInsert({kind:'chat',phone:p,payload:{from:'doctor',text:nt.trim(),ts:Date.now()}});if(ins.ok)refreshChat(false);else alert('Ошибка: '+ins.err)}
+async function delChatMsg(id){if(!confirm('Удалить сообщение?'))return;var r=await sbDelete(id);if(r.ok)refreshChat(false);else alert('Ошибка: '+r.err)}
+async function refreshChat(manual){var box=$('ch_list');if(!box)return;var p=curPat;if(!p){box.innerHTML='<p class="muted">Выберите пациента</p>';return}var rows=await sbQuery('phone=eq.'+p+'&kind=eq.chat&order=created_at.asc&limit=100');if(!rows){if(manual)box.innerHTML='<p class="muted">Нет связи</p>';return}if(!rows.length){box.innerHTML='<p class="muted">Сообщений нет</p>';return}box.innerHTML=rows.map(function(r){var m=r.payload||{};return '<div class="msg '+(m.from==='doctor'?'doctor':'patient')+'" onpointerdown="msgPressStart('+r.id+',this,\''+(m.from||'')+'\')" onpointerup="msgPressCancel()" onpointerleave="msgPressCancel()" onpointercancel="msgPressCancel()">'+escapeHtml(m.text||'')+'<br><small style="color:#999">'+(m.from==='doctor'?'Вы':'Пациент')+' · '+new Date(r.created_at).toLocaleString('ru-RU')+'</small></div>'}).join('');box.scrollTop=box.scrollHeight}
+async function sendChat(){var t=$('ch_input').value.trim(),s=$('ch_status');if(!curPat){s.className='status err';s.textContent='Выберите пациента';return}if(!t){s.className='status err';s.textContent='Введите сообщение';return}var r=await sbInsert({kind:'chat',phone:curPat,payload:{from:'doctor',text:t,ts:Date.now()}});if(r.ok){$('ch_input').value='';s.className='status';s.textContent='✓ Отправлено';refreshChat(false)}else{s.className='status err';s.textContent='✗ Ошибка: '+r.err}}
+setInterval(function(){if($('ch_list'))refreshChat(false)},8000);
 
-fillSettings();testConn();loadPatientOptions().then(updatePatTargets);fillSchedDoctors();
+/* СТАРТ */
+fillSettings();testConn();fillSchedDoctors();loadDashboard();
 </script>
 </body>
 </html>
