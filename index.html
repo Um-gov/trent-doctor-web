@@ -255,7 +255,7 @@ async function loadDashboard(){
     $('dash_pat_count').textContent=Object.keys(byPhone).length;
 
     if(!todayAppts.length) $('dash_today_list').innerHTML='<p class="muted">На сегодня записей нет.</p>';
-    else $('dash_today_list').innerHTML=todayAppts.map(function(r){var p=r.payload||{};var nm=p.profileName||p.name||p.title||'';return '<div class="trow"><div><b>'+escapeHtml(p.time||'—')+'</b> · '+escapeHtml(p.doctor||'—')+'<br><span class="pat-info">'+escapeHtml(nm)+' · +7 '+escapeHtml(r.phone||'')+'</span></div><button class="mini" onclick="openPatient(\''+r.phone+'\')">Открыть</button></div>'}).join('');
+    else $('dash_today_list').innerHTML=todayAppts.map(function(r){var p=r.payload||{};var nm=p.profileName||p.name||p.title||'';var dur=Number(p.durationMin)||60;var rg=fromMin(toMin(p.time))+ ' — '+fromMin((toMin(p.time)||0)+dur);return '<div class="trow"><div><b>'+escapeHtml(rg)+'</b> · '+escapeHtml(p.doctor||'—')+'<br><span class="pat-info">'+escapeHtml(nm)+' · +7 '+escapeHtml(r.phone||'')+'</span></div><button class="mini" onclick="openPatient(\''+r.phone+'\')">Открыть</button></div>'}).join('');
 
     if(!newBookings.length) $('dash_new_list').innerHTML='<p class="muted">Новых заявок нет.</p>';
     else $('dash_new_list').innerHTML=newBookings.slice(0,10).map(function(r){var p=r.payload||{};return '<div class="trow"><div><b>'+escapeHtml(p.name||p.profileName||'—')+'</b> · настрой: '+escapeHtml(p.mood||'—')+'<br><span class="pat-info">+7 '+escapeHtml(r.phone||'')+' · '+fmtDate(r.created_at)+'</span></div><button class="mini" onclick="openPatient(\''+r.phone+'\')">Открыть</button></div>'}).join('');
@@ -368,7 +368,7 @@ function buildPatientTabs(tab){
         var bks=patRows.filter(function(r){return r.kind==='booking'||r.kind==='appointment'});
         h+='<h3>Записи ('+bks.length+')</h3>';
         if(!bks.length) h+='<p class="muted">Пока нет.</p>';
-        else bks.slice(0,10).forEach(function(r){var b=r.payload||{};h+='<div class="trow"><div><b>'+(r.kind==='appointment'?'Приём':'Заявка')+': '+escapeHtml((b.date||'—')+(b.time?' '+b.time:''))+'</b> · '+escapeHtml(b.doctor||b.spec||'—')+' · '+durationLabel(b.durationMin)+'<br><span class="pat-info">'+escapeHtml(b.profileName||b.name||b.title||'')+' · '+fmtDate(r.created_at)+'</span></div><div><button class="edbtn" onclick="editDuration('+r.id+')">⏱</button> <button class="delbtn" onclick="delRow('+r.id+',\'запись\')">✕</button></div></div>'});
+        else bks.slice(0,10).forEach(function(r){var b=r.payload||{};var dur=Number(b.durationMin)||60;var rg=fromMin(toMin(b.time))+ ' — '+fromMin((toMin(b.time)||0)+dur);h+='<div class="trow"><div><b>'+(r.kind==='appointment'?'Приём':'Заявка')+': '+escapeHtml(rg)+'</b> · '+escapeHtml(b.doctor||b.spec||'—')+'<br><span class="pat-info">'+escapeHtml(b.profileName||b.name||b.title||'')+' · '+fmtDate(r.created_at)+'</span></div><div><button class="edbtn" onclick="editDuration('+r.id+')">⏱</button> <button class="delbtn" onclick="delRow('+r.id+',\'запись\')">✕</button></div></div>'});
     }
     if(tab==='teeth'){
         var latest={},hyg=false; teeth.forEach(function(r){var p=r.payload||{};if(p.state==='hygiene'){hyg=true;return}var n=String(p.num||'');if(!n)return;if(!latest[n])latest[n]=p});
@@ -457,9 +457,7 @@ async function editAfterTitle(id){var r=patRows.find(function(x){return x.id===i
 
 /* Изменение длительности записи */
 async function editDuration(id){
-    var rows=patRows.find(function(x){return x.id===id});
-    var tbl=allRows.find(function(x){return x.id===id});
-    var rec=rows||tbl;
+    var rec=patRows.find(function(x){return x.id===id})||allRows.find(function(x){return x.id===id});
     if(!rec){alert('Запись не найдена');return}
     var p=rec.payload||{};
     var curMin=Number(p.durationMin)||60;
@@ -467,7 +465,6 @@ async function editDuration(id){
     if(v===null)return;
     v=Math.round(Number(v));
     if(!v||v<15||v>600){alert('Введите от 15 до 600 минут');return}
-    // проверить пересечение с другими записями
     var all=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=500&select=*');
     var st=toMin(p.time);
     var newRange={start:st,end:st+v};
@@ -565,7 +562,7 @@ async function sendAfter(){
     else{s.className='status err';s.textContent='✗ Ошибка: '+r.err}
 }
 
-/* РАСПИСАНИЕ */
+/* РАСПИСАНИЕ: одна запись — один блок с интервалом */
 async function initSchedule(){
     fillSchedDoctors();
     if(!$('sched_date').value){var t=new Date();$('sched_date').value=t.toISOString().slice(0,10);}
@@ -578,39 +575,64 @@ async function loadSchedule(){
     grid.innerHTML='<p class="muted">Загружаю...</p>';
     var rows=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=400&select=*');
     if(!rows){grid.innerHTML='<p class="muted">Нет связи.</p>';return}
-    var recs=rows.filter(function(r){var p=r.payload||{};return p.date===date&&p.time&&(p.doctor===doc||!p.doctor)});
+
+    var recs=rows.filter(function(r){
+        var p=r.payload||{};
+        if(p.date!==date||!p.time) return false;
+        if(p.doctor && p.doctor!==doc) return false;
+        return true;
+    });
+    recs.sort(function(a,b){return (toMin((a.payload||{}).time)||0)-(toMin((b.payload||{}).time)||0);});
+
     var slots=generateSlots();
     var h='<div class="sched-grid"><div class="sched-head">Время</div><div class="sched-head" style="grid-column:span 4;">'+escapeHtml(doc||'—')+'</div></div>';
+
+    var usedRanges=[];
     slots.forEach(function(slot){
         var rng=slotRange(slot);
-        var hit=null;
-        recs.forEach(function(r){
-            var p=r.payload||{};
-            if(!p.doctor||p.doctor===doc){
-                if(overlaps(recordRange(p),rng)){ if(!hit) hit={r:r,p:p}; }
-            }
-        });
+        var covered=usedRanges.some(function(r){return overlaps(r,rng)});
+        if(covered) return;
+
+        var found=null;
+        for(var i=0;i<recs.length;i++){
+            var p=recs[i].payload||{};
+            var st=toMin(p.time);
+            if(st===rng.start){ found={r:recs[i],p:p}; break; }
+        }
+
         h+='<div class="sched-time">'+escapeHtml(slot)+'</div>';
-        if(hit){
-            var p=hit.p;
+
+        if(found){
+            var p=found.p;
+            var dur=Number(p.durationMin)||60;
+            var endMin=(toMin(p.time)||0)+dur;
+            var rangeStr=fromMin(toMin(p.time))+' — '+fromMin(endMin);
             var nm=p.profileName||p.name||p.title||'Пациент';
-            h+='<div class="sched-cell busy" style="grid-column:span 4;"><b>'+escapeHtml(nm)+'</b><span class="sched-sub">+7 '+escapeHtml(hit.r.phone||'')+' · '+escapeHtml(p.time||'')+' · '+durationLabel(p.durationMin)+'</span></div>';
+            h+='<div class="sched-cell busy" style="grid-column:span 4;">'+
+                 '<b>'+escapeHtml(nm)+'</b>'+
+                 '<span class="sched-sub">+7 '+escapeHtml(found.r.phone||'')+' · '+escapeHtml(rangeStr)+' · '+durationLabel(dur)+'</span>'+
+               '</div>';
+            usedRanges.push({start:toMin(p.time)||0, end:endMin});
         } else {
             h+='<div class="sched-cell free" style="grid-column:span 4;" onclick="pickSlotForBooking(\''+slot+'\')"><span class="sched-sub">Свободно — нажмите, чтобы записать</span></div>';
         }
     });
     grid.innerHTML=h;
-    renderScheduleRecords(recs);
-}
-function renderScheduleRecords(recs){
+
     var box=$('sched_records');
-    if(!recs.length){box.innerHTML='<p class="muted">На эту дату записей нет.</p>';return}
-    box.innerHTML=recs.map(function(r){
-        var p=r.payload||{};
-        var nm=p.profileName||p.name||p.title||'Пациент';
-        return '<div class="trow"><div><b>'+escapeHtml(p.time||'—')+'</b> · '+escapeHtml(nm)+' · '+durationLabel(p.durationMin)+'<br><span class="pat-info">+7 '+escapeHtml(r.phone||'')+' · '+escapeHtml(p.doctor||'')+' · '+(r.kind==='appointment'?'приём':'заявка')+'</span></div><div><button class="edbtn" onclick="editDuration('+r.id+')">⏱ время</button> <button class="delbtn" onclick="delRow('+r.id+',\'запись\')">✕</button></div></div>';
-    }).join('');
+    if(!recs.length){ box.innerHTML='<p class="muted">На эту дату записей нет.</p>'; }
+    else {
+        box.innerHTML=recs.map(function(r){
+            var p=r.payload||{};
+            var dur=Number(p.durationMin)||60;
+            var endMin=(toMin(p.time)||0)+dur;
+            var rangeStr=fromMin(toMin(p.time))+' — '+fromMin(endMin);
+            var nm=p.profileName||p.name||p.title||'Пациент';
+            return '<div class="trow"><div><b>'+escapeHtml(rangeStr)+'</b> · '+escapeHtml(nm)+'<br><span class="pat-info">+7 '+escapeHtml(r.phone||'')+' · '+escapeHtml(p.doctor||'')+' · '+(r.kind==='appointment'?'приём':'заявка')+'</span></div><div><button class="edbtn" onclick="editDuration('+r.id+')">⏱ время</button> <button class="delbtn" onclick="delRow('+r.id+',\'запись\')">✕</button></div></div>';
+        }).join('');
+    }
 }
+
 async function pickSlotForBooking(slot){
     pendingSlot=slot; pendingDate=$('sched_date').value; pendingDoctor=$('sched_doctor').value;
     $('sched_slot_label').textContent=slot+' · '+pendingDoctor+' · '+pendingDate;
