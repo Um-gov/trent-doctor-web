@@ -330,7 +330,11 @@ function buildPatientTabs(tab){
     }
     if(tab==='files'){
         h+='<div class="slide"><h3>Загрузить фото/файл после приёма</h3>';
-        h+='<label>Подпись</label><input id="af_title" placeholder="Например, Гигиена — после">';
+        h+='<div class="grid2">';
+        h+='<div><label>Дата приёма</label><input id="af_date" type="date"></div>';
+        h+='<div><label>Зуб (если лечение зуба)</label><input id="af_tooth" type="number" min="11" max="48" placeholder="например, 16"></div>';
+        h+='</div>';
+        h+='<label>Что за приём</label><input id="af_title" placeholder="Например, Гигиена или Лечение 16 зуба">';
         h+='<div id="after_files"></div><button class="mini" onclick="addAfterInput()">+ Файл</button>';
         h+='<button class="act y" onclick="sendAfter()">Отправить</button><div id="af_status"></div></div>';
         var aft=patRows.filter(function(r){return r.kind==='after'});
@@ -347,7 +351,7 @@ function buildPatientTabs(tab){
                 if(isImg) return '<div style="text-align:center"><img src="'+src+'" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid #eadfc6">'+(lbl?'<span class="pat-info">'+lbl+'</span>':'')+'</div>';
                 return '<div class="filechip"><div style="font-size:18px;">📎</div><div class="pat-info">'+escapeHtml(nm||'Файл')+'</div><a href="'+src+'" target="_blank">Открыть</a>'+(lbl?'<div class="pat-info">'+lbl+'</div>':'')+'</div>';
             }).join('');
-            h+='<div class="slide"><b>'+escapeHtml(p.title||'После приёма')+'</b> <span class="pat-info">· '+fmtDate(r.created_at)+'</span><div class="aftthumbs">'+ph+'</div><div class="row"><button class="edbtn" onclick="editAfterTitle('+r.id+')">✎ Подпись</button><button class="delbtn" onclick="delRow('+r.id+',\'файлы\')">✕ Удалить</button></div></div>';
+            h+='<div class="slide"><b>'+escapeHtml(p.title||'После приёма')+'</b> <span class="pat-info">'+(p.date?'· '+escapeHtml(p.date):'')+(p.tooth?' · зуб '+escapeHtml(String(p.tooth)):'')+' · '+fmtDate(r.created_at)+'</span><div class="aftthumbs">'+ph+'</div><div class="row"><button class="edbtn" onclick="editAfterTitle('+r.id+')">✎ Подпись</button><button class="delbtn" onclick="delRow('+r.id+',\'файлы\')">✕ Удалить</button></div></div>';
         });
         setTimeout(function(){if($('after_files')&&!$('after_files').children.length)addAfterInput()},50);
     }
@@ -455,26 +459,33 @@ async function issueCodeForCurrent(){
 }
 async function editAfterTitle(id){var r=patRows.find(function(x){return x.id===id});if(!r)return;var nt=prompt('Новая подпись:',(r.payload||{}).title||'');if(nt===null||!nt.trim())return;await sbDelete(id);var ins=await sbInsert({kind:'after',phone:curPat,payload:{title:nt.trim(),photos:(r.payload||{}).photos||[],ts:Date.now()}});if(ins.ok)renderPatient();else alert('Ошибка: '+ins.err)}
 
-/* Изменение длительности записи */
 async function editDuration(id){
-    var rec=patRows.find(function(x){return x.id===id})||allRows.find(function(x){return x.id===id});
-    if(!rec){alert('Запись не найдена');return}
-    var p=rec.payload||{};
-    var curMin=Number(p.durationMin)||60;
-    var v=prompt('Длительность приёма в минутах (например, 60, 90, 120, 180):', curMin);
-    if(v===null)return;
-    v=Math.round(Number(v));
-    if(!v||v<15||v>600){alert('Введите от 15 до 600 минут');return}
-    var all=await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=500&select=*');
-    var st=toMin(p.time);
-    var newRange={start:st,end:st+v};
-    if(all&&all.some(function(r){if(r.id===id)return false;var pp=r.payload||{};return pp.date===p.date&&pp.doctor===p.doctor&&overlaps(recordRange(pp),newRange)})){
-        alert('Пересекается с другой записью у врача!');return;
-    }
+    var rec = null;
+    var rows = await sbQuery('id=eq.'+id+'&select=*');
+    if(rows && rows.length) rec = rows[0];
+    if(!rec) rec = patRows.find(function(x){return x.id===id}) || allRows.find(function(x){return x.id===id});
+    if(!rec){ alert('Запись не найдена (возможно, уже удалена). Обновите расписание.'); return; }
+    var p = rec.payload || {};
+    var curMin = Number(p.durationMin) || 60;
+    var v = prompt('Длительность приёма в минутах (например, 60, 90, 120, 180):', curMin);
+    if(v === null) return;
+    v = Math.round(Number(v));
+    if(!v || v < 15 || v > 600){ alert('Введите от 15 до 600 минут'); return; }
+    var all = await sbQuery('kind=in.(booking,appointment)&order=created_at.desc&limit=500&select=*');
+    var st = toMin(p.time);
+    var newRange = {start: st, end: st + v};
+    if(all && all.some(function(r){
+        if(r.id === id) return false;
+        var pp = r.payload || {};
+        return pp.date === p.date && pp.doctor === p.doctor && overlaps(recordRange(pp), newRange);
+    })){ alert('Пересекается с другой записью у врача!'); return; }
     await sbDelete(id);
-    var ins=await sbInsert({kind:rec.kind,phone:rec.phone,payload:Object.assign({},p,{durationMin:v})});
-    if(ins.ok){tgSend('Запись пациента +7 '+rec.phone+' изменена: '+p.time+' на '+durationLabel(v));renderPatient();if(document.querySelector('#s-schedule.on'))loadSchedule();}
-    else alert('Ошибка: '+ins.err);
+    var ins = await sbInsert({kind: rec.kind, phone: rec.phone, payload: Object.assign({}, p, {durationMin: v})});
+    if(ins.ok){
+        tgSend('Запись пациента +7 '+rec.phone+' изменена: '+p.time+' на '+durationLabel(v));
+        if(document.querySelector('#s-schedule.on')) loadSchedule();
+        if(curPat === rec.phone) renderPatient();
+    } else { alert('Ошибка: '+ins.err); }
 }
 
 async function loadPlanPayload(p){var rows=await sbQuery('phone=eq.'+p+'&kind=eq.plan&order=created_at.desc&limit=20&select=*');var slides=[],items='',title='',desc='',total='',groups=[];(rows||[]).forEach(function(r){var pl=r.payload||{};if(!slides.length&&Array.isArray(pl.slides))slides=pl.slides;if(!items&&pl.items)items=pl.items;if(!title&&pl.title)title=pl.title;if(!desc&&pl.desc)desc=pl.desc;if(!total&&pl.total)total=pl.total;if(!groups.length&&Array.isArray(pl.groups))groups=pl.groups});return {slides:slides,items:items,title:title,desc:desc,total:total,groups:groups,rows:rows||[]}}
@@ -541,7 +552,11 @@ async function uploadAnyFile(file){
 async function sendAfter(){
     var s=$('af_status'); if(!s) return;
     var title=$('af_title').value.trim();
-    if(!title){s.className='status err';s.textContent='Укажите подпись';return}
+    var dateVal=($('af_date')||{}).value||'';
+    var toothVal=parseInt(($('af_tooth')||{}).value,10);
+    if(!title){s.className='status err';s.textContent='Укажите, что за приём';return}
+    if(!dateVal){s.className='status err';s.textContent='Укажите дату приёма';return}
+    if(toothVal && !(toothVal>=11 && toothVal<=48)){s.className='status err';s.textContent='Зуб: 11–48';return}
     var items=[];
     $('after_files').querySelectorAll('.row').forEach(function(row){
         var sel=row.querySelector('select'), inp=row.querySelector('input[type=file]');
@@ -557,8 +572,10 @@ async function sendAfter(){
     }
     var okCount=photos.filter(function(x){return x.src}).length;
     if(!okCount){s.className='status err';s.textContent='✗ Не загрузилось: проверьте бакеты photos/docs/files.';return}
-    var r=await sbInsert({kind:'after',phone:curPat,payload:{title:title,photos:photos,ts:Date.now()}});
-    if(r.ok){s.textContent='✓ Отправлено ('+okCount+').';tgSend('Пациенту +7 '+curPat+' загружены файлы после приёма «'+title+'».');renderPatient()}
+    var payload={title:title,photos:photos,ts:Date.now(),date:dateVal};
+    if(toothVal) payload.tooth=toothVal;
+    var r=await sbInsert({kind:'after',phone:curPat,payload:payload});
+    if(r.ok){s.textContent='✓ Отправлено ('+okCount+').';tgSend('Пациенту +7 '+curPat+' загружены файлы после приёма «'+title+'»'+(toothVal?' (зуб '+toothVal+')':'')+' от '+dateVal);renderPatient()}
     else{s.className='status err';s.textContent='✗ Ошибка: '+r.err}
 }
 
